@@ -1,0 +1,249 @@
+import {
+  acknowledgeAlert,
+  createOrderViaEdgeFunction,
+  fetchClientOrders,
+  fetchOpenAlerts,
+  fetchPromoStatus,
+  subscribeClientRealtime,
+} from "../data/ordersApi.js";
+import {
+  fetchClientProfile,
+  getCurrentSession,
+  loginWithEmail,
+  logoutClient,
+  registerClient,
+  subscribeAuthState,
+} from "../data/authApi.js";
+import { captureCurrentGps } from "../data/geoService.js";
+import {
+  formatWindowSummary,
+  upsertOrderInList,
+  validateClientOrderForm,
+  validateRegisterInput,
+} from "../logic/orderRules.js";
+import {
+  getSessionState,
+  resetSessionState,
+  setSessionState,
+  subscribeState,
+} from "../logic/sessionStore.js";
+import {
+  renderAlertsBanner,
+  renderFeedback,
+  renderGpsStatus,
+  renderOrdersList,
+  renderPromoBadge,
+  renderRealtimeIndicator,
+  renderSessionHeader,
+} from "./renderOrders.js";
+
+const refs = {
+  authSection: document.getElementById("auth-section"),
+  clientApp: document.getElementById("client-app"),
+  sessionBar: document.getElementById("session-bar"),
+  sessionUserLabel: document.getElementById("session-user-label"),
+  btnLogout: document.getElementById("btn-logout"),
+  tabLogin: document.getElementById("tab-login"),
+  tabRegister: document.getElementById("tab-register"),
+  loginForm: document.getElementById("login-form"),
+  registerForm: document.getElementById("register-form"),
+  orderForm: document.getElementById("order-form"),
+  windowSummary: document.getElementById("window-summary"),
+  promoBadge: document.getElementById("promo-badge"),
+  gpsStatus: document.getElementById("gps-status"),
+  btnCaptureGps: document.getElementById("btn-capture-gps"),
+  btnClearGps: document.getElementById("btn-clear-gps"),
+  ordersList: document.getElementById("orders-list"),
+  alertsBanner: document.getElementById("alerts-banner"),
+  feedbackBanner: document.getElementById("feedback-banner"),
+  realtimeIndicator: document.getElementById("realtime-indicator"),
+};
+
+let unsubscribeRealtime = null;
+
+function setAuthTab(mode) {
+  const isLogin = mode === "login";
+  refs.tabLogin.classList.toggle("is-active", isLogin);
+  refs.tabRegister.classList.toggle("is-active", !isLogin);
+  refs.loginForm.hidden = !isLogin;
+  refs.registerForm.hidden = isLogin;
+}
+
+async function hydrateClientWorkspace(session) {
+  const userId = session.user.id;
+  const [profile, promo, orders, alerts] = await Promise.all([
+    fetchClientProfile(userId).catch(() => null),
+    fetchPromoStatus(userId).catch(() => getSessionState().promo),
+    fetchClientOrders(userId).catch(() => []),
+    fetchOpenAlerts(userId).catch(() => []),
+  ]);
+
+  setSessionState({ session, profile, promo, orders, alerts });
+
+  if (profile?.default_zone && !refs.orderForm.zone_label.value) {
+    refs.orderForm.zone_label.value = profile.default_zone;
+  }
+  if (profile?.default_reference && !refs.orderForm.location_reference.value) {
+    refs.orderForm.location_reference.value = profile.default_reference;
+  }
+
+  unsubscribeRealtime?.();
+  unsubscribeRealtime = subscribeClientRealtime(userId, {
+    onStatus: (status) => setSessionState({ realtimeStatus: status }),
+    onOrderChange: (payload) => {
+      if (payload.new) {
+        const nextOrders = upsertOrderInList(getSessionState().orders, payload.new);
+        setSessionState({ orders: nextOrders });
+      }
+    },
+    onAlertChange: (newAlert) => {
+      if (!newAlert) return;
+      const current = getSessionState().alerts;
+      if (current.some((a) => a.id === newAlert.id)) return;
+      setSessionState({ alerts: [newAlert, ...current] });
+    },
+  });
+}
+
+function bindEvents() {
+  refs.tabLogin.addEventListener("click", () => setAuthTab("login"));
+  refs.tabRegister.addEventListener("click", () => setAuthTab("register"));
+
+  refs.loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    renderFeedback(refs.feedbackBanner, "");
+    try {
+      await loginWithEmail({
+        email: refs.loginForm.email.value,
+        password: refs.loginForm.password.value,
+      });
+    } catch (err) {
+      renderFeedback(refs.feedbackBanner, err.message, true);
+    }
+  });
+
+  refs.registerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    renderFeedback(refs.feedbackBanner, "");
+    const input = {
+      full_name: refs.registerForm.full_name.value,
+      email: refs.registerForm.email.value,
+      phone: refs.registerForm.phone.value,
+      password: refs.registerForm.password.value,
+    };
+    const check = validateRegisterInput(input);
+    if (!check.valid) {
+      renderFeedback(refs.feedbackBanner, check.reason, true);
+      return;
+    }
+    try {
+      const res = await registerClient(input);
+      if (!res.session) {
+        renderFeedback(refs.feedbackBanner, "Cuenta creada. Revisa tu correo para confirmar si aplica.");
+      }
+    } catch (err) {
+      renderFeedback(refs.feedbackBanner, err.message, true);
+    }
+  });
+
+  refs.btnLogout.addEventListener("click", async () => {
+    unsubscribeRealtime?.();
+    unsubscribeRealtime = null;
+    await logoutClient();
+    resetSessionState();
+  });
+
+  const updateWindowPreview = () => {
+    const info = formatWindowSummary(
+      refs.orderForm.receiver_at.value,
+      refs.orderForm.pickup_at.value,
+    );
+    refs.windowSummary.textContent = info.text;
+    refs.windowSummary.classList.toggle("helper-text--error", info.isError);
+  };
+  refs.orderForm.receiver_at.addEventListener("change", updateWindowPreview);
+  refs.orderForm.pickup_at.addEventListener("change", updateWindowPreview);
+
+  refs.btnCaptureGps.addEventListener("click", async () => {
+    try {
+      const gps = await captureCurrentGps();
+      setSessionState({ gps });
+      renderGpsStatus(refs, gps);
+    } catch (err) {
+      renderGpsStatus(refs, getSessionState().gps, err.message);
+    }
+  });
+
+  refs.btnClearGps.addEventListener("click", () => {
+    setSessionState({ gps: null });
+    renderGpsStatus(refs, null);
+  });
+
+  refs.orderForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    renderFeedback(refs.feedbackBanner, "");
+
+    const session = getSessionState().session;
+    if (!session?.access_token) {
+      renderFeedback(refs.feedbackBanner, "Sesión expirada. Inicia sesión nuevamente.", true);
+      return;
+    }
+
+    const validation = validateClientOrderForm(
+      {
+        receiver_at: refs.orderForm.receiver_at.value,
+        pickup_at: refs.orderForm.pickup_at.value,
+        zone_label: refs.orderForm.zone_label.value,
+        client_on_site: refs.orderForm.client_on_site.checked,
+        location_reference: refs.orderForm.location_reference.value,
+      },
+      getSessionState().gps,
+    );
+
+    if (!validation.valid) {
+      renderFeedback(refs.feedbackBanner, validation.reason, true);
+      return;
+    }
+
+    try {
+      const result = await createOrderViaEdgeFunction(session.access_token, validation.payload);
+      const nextOrders = upsertOrderInList(getSessionState().orders, result.order);
+      const nextPromo = await fetchPromoStatus(session.user.id).catch(() => getSessionState().promo);
+      setSessionState({ orders: nextOrders, promo: nextPromo });
+
+      const channelMsg = result.notification?.fallback_used
+        ? "Encargo creado (alerta enviada por Telegram fallback)."
+        : "Encargo creado (alerta enviada por WhatsApp).";
+      renderFeedback(refs.feedbackBanner, channelMsg, false);
+    } catch (err) {
+      renderFeedback(refs.feedbackBanner, err.message, true);
+    }
+  });
+}
+
+subscribeState((state) => {
+  renderSessionHeader(state, refs);
+  renderPromoBadge(refs.promoBadge, state.promo);
+  renderRealtimeIndicator(refs.realtimeIndicator, state.realtimeStatus);
+  renderOrdersList(refs.ordersList, state.orders, state.promo.warningMinutes);
+  renderAlertsBanner(refs.alertsBanner, state.alerts, async (alertId) => {
+    await acknowledgeAlert(alertId);
+    const remaining = getSessionState().alerts.filter((a) => a.id !== alertId);
+    setSessionState({ alerts: remaining });
+  });
+});
+
+bindEvents();
+
+subscribeAuthState(async (session) => {
+  if (session) {
+    await hydrateClientWorkspace(session);
+  } else {
+    unsubscribeRealtime?.();
+    resetSessionState();
+  }
+});
+
+getCurrentSession().then((session) => {
+  if (session) hydrateClientWorkspace(session);
+});
