@@ -1,0 +1,23 @@
+:root {
+
+  --bg-sky: #e6f2fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4f9fd;
+  --text-ink: #0f2537;
+  --text-muted: #526b80;
+  --border-soft: #cfe2f0;
+
+  --brand-blue-dark: #0c4a8a;
+  --brand-blue: #1677d2;
+  --brand-blue-light: #56b2f5;
+  --brand-red: #c9252d;
+  --brand-red-dark: #9e1920;
+  --ok-green: #147a52;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 10px 28px rgba(12, 74, 138, 0.08);
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
