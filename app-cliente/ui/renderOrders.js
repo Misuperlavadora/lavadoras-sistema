@@ -17,18 +17,21 @@ export function renderFeedback(container, message, isError = false) {
   container.textContent = message;
   container.classList.toggle("feedback--error", isError);
 }
-
 export function renderSessionHeader(state, refs) {
   const loggedIn = Boolean(state.session?.user);
   refs.authSection.hidden = loggedIn;
   refs.clientApp.hidden = !loggedIn;
   refs.sessionBar.hidden = !loggedIn;
+  refs.bottomNav.hidden = !loggedIn;
 
   if (loggedIn) {
     const label = state.profile?.full_name || state.session.user.email;
     refs.sessionUserLabel.textContent = label;
+  } else {
+    refs.sessionUserLabel.textContent = "";
   }
 }
+
 
 export function renderPromoBadge(badgeEl, promo) {
   const info = describePromo(promo);
