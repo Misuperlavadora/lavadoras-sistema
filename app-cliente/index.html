@@ -23,7 +23,7 @@
     </div>
     <div id="session-bar" class="session-bar" hidden>
       <span id="session-user-label" class="session-bar__user"></span>
-      <button id="btn-logout" type="button" class="btn btn--ghost">Cerrar sesión</button>
+      <button id="btn-logout" type="button" class="btn btn--ghost btn--sm">Cerrar sesión</button>
     </div>
   </header>
 
@@ -31,7 +31,7 @@
     <section id="alerts-banner" class="alerts-stack" aria-live="polite"></section>
     <div id="feedback-banner" class="feedback" role="status" aria-live="polite" hidden></div>
 
-    <!-- Auth: Registro e Inicio de sesión con correo obligatorio -->
+    <!-- Auth: solo 1 formulario visible a la vez -->
     <section id="auth-section" class="card auth-card">
       <div class="tabs" role="tablist">
         <button id="tab-login" type="button" class="tab is-active" role="tab" aria-selected="true">
@@ -42,42 +42,44 @@
         </button>
       </div>
 
-      <form id="login-form" class="form" novalidate>
-        <div class="field">
-          <label for="login-email">Correo electrónico</label>
-          <input id="login-email" name="email" type="email" autocomplete="email" required />
-        </div>
-        <div class="field">
-          <label for="login-password">Contraseña</label>
-          <input id="login-password" name="password" type="password" autocomplete="current-password" required />
-        </div>
-        <button type="submit" class="btn btn--primary">Entrar</button>
-      </form>
+      <div id="auth-forms-swap" class="auth-swap">
+        <form id="login-form" class="form" novalidate>
+          <div class="field">
+            <label for="login-email">Correo electrónico</label>
+            <input id="login-email" name="email" type="email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Contraseña</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <button type="submit" class="btn btn--primary">Entrar</button>
+        </form>
 
-      <form id="register-form" class="form" hidden novalidate>
-        <div class="field">
-          <label for="reg-name">Nombre completo</label>
-          <input id="reg-name" name="full_name" type="text" autocomplete="name" required />
-        </div>
-        <div class="field">
-          <label for="reg-email">Correo electrónico (obligatorio)</label>
-          <input id="reg-email" name="email" type="email" autocomplete="email" required />
-        </div>
-        <div class="field">
-          <label for="reg-phone">Teléfono (sin SMS/OTP)</label>
-          <input id="reg-phone" name="phone" type="tel" placeholder="+584120000000" required />
-        </div>
-        <div class="field">
-          <label for="reg-password">Contraseña (mín. 8 caracteres)</label>
-          <input id="reg-password" name="password" type="password" minlength="8" autocomplete="new-password" required />
-        </div>
-        <button type="submit" class="btn btn--primary">Crear cuenta</button>
-      </form>
+        <form id="register-form" class="form" hidden novalidate>
+          <div class="field">
+            <label for="reg-name">Nombre completo</label>
+            <input id="reg-name" name="full_name" type="text" autocomplete="name" required />
+          </div>
+          <div class="field">
+            <label for="reg-email">Correo electrónico (obligatorio)</label>
+            <input id="reg-email" name="email" type="email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="reg-phone">Teléfono (sin SMS/OTP)</label>
+            <input id="reg-phone" name="phone" type="tel" placeholder="+584120000000" required />
+          </div>
+          <div class="field">
+            <label for="reg-password">Contraseña (mín. 8 caracteres)</label>
+            <input id="reg-password" name="password" type="password" minlength="8" autocomplete="new-password" required />
+          </div>
+          <button type="submit" class="btn btn--primary">Crear cuenta</button>
+        </form>
+      </div>
     </section>
 
-    <!-- Panel Cliente Autenticado -->
-    <section id="client-app" class="client-grid" hidden>
-      <section class="card">
+    <!-- Panel Cliente Autenticado (vistas separadas por barra inferior) -->
+    <section id="client-app" class="client-views" hidden>
+      <section id="view-new-order" class="card">
         <div class="card__head">
           <h2>Nuevo encargo (hasta 24h)</h2>
           <span id="promo-badge" class="badge badge--info">Promo 5+1: verificando...</span>
@@ -117,8 +119,8 @@
                 <p id="gps-status" class="helper-text">No capturada aún.</p>
               </div>
               <div class="geo-box__actions">
-                <button id="btn-capture-gps" type="button" class="btn btn--secondary">Usar GPS</button>
-                <button id="btn-clear-gps" type="button" class="btn btn--ghost" hidden>Quitar</button>
+                <button id="btn-capture-gps" type="button" class="btn btn--secondary btn--sm">Usar GPS</button>
+                <button id="btn-clear-gps" type="button" class="btn btn--ghost btn--sm" hidden>Quitar</button>
               </div>
             </div>
           </div>
@@ -138,7 +140,7 @@
         </form>
       </section>
 
-      <section class="card">
+      <section id="view-my-orders" class="card" hidden>
         <div class="card__head">
           <h2>Mis encargos en tiempo real</h2>
           <span id="realtime-indicator" class="status-dot">Conectando...</span>
@@ -147,6 +149,15 @@
       </section>
     </section>
   </main>
+
+  <nav id="bottom-nav" class="bottom-nav" aria-label="Navegación principal" hidden>
+    <button id="nav-new-order" type="button" class="bottom-nav__btn is-active">
+      Solicitar encargo
+    </button>
+    <button id="nav-my-orders" type="button" class="bottom-nav__btn">
+      Mis encargos
+    </button>
+  </nav>
 
   <script type="module" src="./ui/main.js"></script>
 </body>
