@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi super Lavadora — App Cliente</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/cliente.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img
+        id="brand-logo"
+        class="brand__logo"
+        src="./assets/logo-mi-super-lavadora.jpg"
+        alt="Logo Mi super Lavadora"
+      />
+      <div class="brand__text">
+        <h1 class="brand__title">Mi super Lavadora</h1>
+        <p class="brand__slogan">Delivery hasta su casa</p>
+      </div>
+    </div>
+    <div id="session-bar" class="session-bar" hidden>
+      <span id="session-user-label" class="session-bar__user"></span>
+      <button id="btn-logout" type="button" class="btn btn--ghost">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="alerts-banner" class="alerts-stack" aria-live="polite"></section>
+    <div id="feedback-banner" class="feedback" role="status" aria-live="polite" hidden></div>
+
+    <!-- Auth: Registro e Inicio de sesión con correo obligatorio -->
+    <section id="auth-section" class="card auth-card">
+      <div class="tabs" role="tablist">
+        <button id="tab-login" type="button" class="tab is-active" role="tab" aria-selected="true">
+          Iniciar sesión
+        </button>
+        <button id="tab-register" type="button" class="tab" role="tab" aria-selected="false">
+          Registrarse
+        </button>
+      </div>
+
+      <form id="login-form" class="form" novalidate>
+        <div class="field">
+          <label for="login-email">Correo electrónico</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn--primary">Entrar</button>
+      </form>
+
+      <form id="register-form" class="form" hidden novalidate>
+        <div class="field">
+          <label for="reg-name">Nombre completo</label>
+          <input id="reg-name" name="full_name" type="text" autocomplete="name" required />
+        </div>
+        <div class="field">
+          <label for="reg-email">Correo electrónico (obligatorio)</label>
+          <input id="reg-email" name="email" type="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="reg-phone">Teléfono (sin SMS/OTP)</label>
+          <input id="reg-phone" name="phone" type="tel" placeholder="+584120000000" required />
+        </div>
+        <div class="field">
+          <label for="reg-password">Contraseña (mín. 8 caracteres)</label>
+          <input id="reg-password" name="password" type="password" minlength="8" autocomplete="new-password" required />
+        </div>
+        <button type="submit" class="btn btn--primary">Crear cuenta</button>
+      </form>
+    </section>
+
+    <!-- Panel Cliente Autenticado -->
+    <section id="client-app" class="client-grid" hidden>
+      <section class="card">
+        <div class="card__head">
+          <h2>Nuevo encargo (hasta 24h)</h2>
+          <span id="promo-badge" class="badge badge--info">Promo 5+1: verificando...</span>
+        </div>
+
+        <form id="order-form" class="form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="receiver-at">Hora receptora</label>
+              <input id="receiver-at" name="receiver_at" type="datetime-local" required />
+            </div>
+            <div class="field">
+              <label for="pickup-at">Hora de retiro (máx. 24h)</label>
+              <input id="pickup-at" name="pickup_at" type="datetime-local" required />
+            </div>
+          </div>
+
+          <p id="window-summary" class="helper-text">Selecciona recepción y retiro para calcular la duración.</p>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="zone-label">Zona / Sector</label>
+              <input id="zone-label" name="zone_label" type="text" placeholder="Ej. Barquisimeto - Este" required />
+            </div>
+            <div class="field field--checkbox">
+              <label class="checkbox">
+                <input id="client-on-site" name="client_on_site" type="checkbox" checked />
+                <span>Estaré en el sitio al recibir</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="geo-box">
+            <div class="geo-box__head">
+              <div>
+                <strong>Ubicación GPS (opcional)</strong>
+                <p id="gps-status" class="helper-text">No capturada aún.</p>
+              </div>
+              <div class="geo-box__actions">
+                <button id="btn-capture-gps" type="button" class="btn btn--secondary">Usar GPS</button>
+                <button id="btn-clear-gps" type="button" class="btn btn--ghost" hidden>Quitar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="location-reference">Punto de referencia (obligatorio)</label>
+            <textarea
+              id="location-reference"
+              name="location_reference"
+              rows="2"
+              placeholder="Color de fachada, portón, calle transversal o persona que recibe"
+              required
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn btn--accent">Solicitar lavadora</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Mis encargos en tiempo real</h2>
+          <span id="realtime-indicator" class="status-dot">Conectando...</span>
+        </div>
+        <div id="orders-list" class="orders-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./ui/main.js"></script>
+</body>
+</html>
