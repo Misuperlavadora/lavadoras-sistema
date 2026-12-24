@@ -39,7 +39,13 @@ import {
 
 const refs = {
   authSection: document.getElementById("auth-section"),
+  authFormsSwap: document.getElementById("auth-forms-swap"),
   clientApp: document.getElementById("client-app"),
+  viewNewOrder: document.getElementById("view-new-order"),
+  viewMyOrders: document.getElementById("view-my-orders"),
+  bottomNav: document.getElementById("bottom-nav"),
+  navNewOrder: document.getElementById("nav-new-order"),
+  navMyOrders: document.getElementById("nav-my-orders"),
   sessionBar: document.getElementById("session-bar"),
   sessionUserLabel: document.getElementById("session-user-label"),
   btnLogout: document.getElementById("btn-logout"),
@@ -65,8 +71,21 @@ function setAuthTab(mode) {
   const isLogin = mode === "login";
   refs.tabLogin.classList.toggle("is-active", isLogin);
   refs.tabRegister.classList.toggle("is-active", !isLogin);
+  refs.tabLogin.setAttribute("aria-selected", String(isLogin));
+  refs.tabRegister.setAttribute("aria-selected", String(!isLogin));
+
   refs.loginForm.hidden = !isLogin;
   refs.registerForm.hidden = isLogin;
+  refs.authFormsSwap.classList.toggle("is-register-active", !isLogin);
+  renderFeedback(refs.feedbackBanner, "");
+}
+
+function setActiveView(view) {
+  const isNewOrder = view === "new-order";
+  refs.viewNewOrder.hidden = !isNewOrder;
+  refs.viewMyOrders.hidden = isNewOrder;
+  refs.navNewOrder.classList.toggle("is-active", isNewOrder);
+  refs.navMyOrders.classList.toggle("is-active", !isNewOrder);
 }
 
 async function hydrateClientWorkspace(session) {
@@ -86,6 +105,8 @@ async function hydrateClientWorkspace(session) {
   if (profile?.default_reference && !refs.orderForm.location_reference.value) {
     refs.orderForm.location_reference.value = profile.default_reference;
   }
+
+  setActiveView("new-order");
 
   unsubscribeRealtime?.();
   unsubscribeRealtime = subscribeClientRealtime(userId, {
@@ -108,6 +129,9 @@ async function hydrateClientWorkspace(session) {
 function bindEvents() {
   refs.tabLogin.addEventListener("click", () => setAuthTab("login"));
   refs.tabRegister.addEventListener("click", () => setAuthTab("register"));
+
+  refs.navNewOrder.addEventListener("click", () => setActiveView("new-order"));
+  refs.navMyOrders.addEventListener("click", () => setActiveView("my-orders"));
 
   refs.loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -139,7 +163,10 @@ function bindEvents() {
     try {
       const res = await registerClient(input);
       if (!res.session) {
-        renderFeedback(refs.feedbackBanner, "Cuenta creada. Revisa tu correo para confirmar si aplica.");
+        renderFeedback(
+          refs.feedbackBanner,
+          "Cuenta creada. Revisa tu correo para confirmar si aplica.",
+        );
       }
     } catch (err) {
       renderFeedback(refs.feedbackBanner, err.message, true);
@@ -151,6 +178,7 @@ function bindEvents() {
     unsubscribeRealtime = null;
     await logoutClient();
     resetSessionState();
+    setAuthTab("login");
   });
 
   const updateWindowPreview = () => {
@@ -208,13 +236,23 @@ function bindEvents() {
     try {
       const result = await createOrderViaEdgeFunction(session.access_token, validation.payload);
       const nextOrders = upsertOrderInList(getSessionState().orders, result.order);
-      const nextPromo = await fetchPromoStatus(session.user.id).catch(() => getSessionState().promo);
+      const nextPromo = await fetchPromoStatus(session.user.id).catch(
+        () => getSessionState().promo,
+      );
       setSessionState({ orders: nextOrders, promo: nextPromo });
+
+      refs.orderForm.receiver_at.value = "";
+      refs.orderForm.pickup_at.value = "";
+      refs.orderForm.location_reference.value = "";
+      setSessionState({ gps: null });
+      renderGpsStatus(refs, null);
+      updateWindowPreview();
 
       const channelMsg = result.notification?.fallback_used
         ? "Encargo creado (alerta enviada por Telegram fallback)."
         : "Encargo creado (alerta enviada por WhatsApp).";
       renderFeedback(refs.feedbackBanner, channelMsg, false);
+      setActiveView("my-orders");
     } catch (err) {
       renderFeedback(refs.feedbackBanner, err.message, true);
     }
@@ -233,6 +271,9 @@ subscribeState((state) => {
   });
 });
 
+setAuthTab("login");
+setActiveView("new-order");
+renderGpsStatus(refs, null);
 bindEvents();
 
 subscribeAuthState(async (session) => {
@@ -241,9 +282,14 @@ subscribeAuthState(async (session) => {
   } else {
     unsubscribeRealtime?.();
     resetSessionState();
+    setAuthTab("login");
   }
 });
 
 getCurrentSession().then((session) => {
-  if (session) hydrateClientWorkspace(session);
+  if (session) {
+    hydrateClientWorkspace(session);
+  } else {
+    renderSessionHeader(getSessionState(), refs);
+  }
 });
