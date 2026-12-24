@@ -23,10 +23,13 @@ export function renderSessionHeader(state, refs) {
   refs.authSection.hidden = loggedIn;
   refs.clientApp.hidden = !loggedIn;
   refs.sessionBar.hidden = !loggedIn;
+  refs.bottomNav.hidden = !loggedIn;
 
   if (loggedIn) {
     const label = state.profile?.full_name || state.session.user.email;
     refs.sessionUserLabel.textContent = label;
+  } else {
+    refs.sessionUserLabel.textContent = "";
   }
 }
 
