@@ -23,7 +23,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding: 10px 14px;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
@@ -39,13 +39,14 @@ body {
 }
 
 .brand__logo {
-  width: 46px;
-  height: 36px;
+  width: 88px;
+  height: 54px;
   flex: 0 0 auto;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-soft);
   background: var(--bg-sky);
+  padding: 2px;
 }
 
 .brand__text {
