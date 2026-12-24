@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi super Lavadora — Panel Administrativo</title>
+  <link rel="stylesheet" href="../app-cliente/styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img
+        class="brand__logo"
+        src="./assets/logo-mi-super-lavadora.jpg"
+        alt="Logo Mi super Lavadora"
+      />
+      <div class="brand__text">
+        <h1 class="brand__title">Mi super Lavadora · Admin</h1>
+        <p class="brand__slogan">Delivery hasta su casa</p>
+      </div>
+    </div>
+    <div id="admin-session-bar" class="session-bar" hidden>
+      <span id="admin-user-label" class="session-bar__user"></span>
+      <span id="admin-realtime-status" class="status-dot">Conectando...</span>
+      <button id="btn-admin-logout" type="button" class="btn btn--ghost">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="admin-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+    <section id="admin-alerts" class="alerts-stack" aria-live="polite"></section>
+
+    <!-- Login exclusivo para administradores -->
+    <section id="admin-auth-section" class="card auth-card">
+      <div class="card__head">
+        <h2>Acceso administrativo</h2>
+        <span class="badge badge--info">Rol admin</span>
+      </div>
+      <form id="admin-login-form" class="form" novalidate>
+        <div class="field">
+          <label for="admin-email">Correo electrónico</label>
+          <input id="admin-email" name="email" type="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="admin-password">Contraseña</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn--primary">Ingresar al panel</button>
+      </form>
+    </section>
+
+    <!-- Panel Administrativo -->
+    <section id="admin-dashboard" class="admin-layout" hidden>
+      <div class="controls-bar card">
+        <div class="promo-control">
+          <div>
+            <strong>Promoción 5+1 (1 uso gratuito tras 5 completados)</strong>
+            <p id="promo-status-text" class="helper-text">Cargando configuración...</p>
+          </div>
+          <label class="switch">
+            <input id="toggle-promo" type="checkbox" />
+            <span class="switch__slider"></span>
+          </label>
+        </div>
+
+        <div class="filters">
+          <div class="field field--inline">
+            <label for="filter-zone">Zona / Sector</label>
+            <select id="filter-zone">
+              <option value="__all__">Todas las zonas</option>
+            </select>
+          </div>
+          <div class="field field--inline">
+            <label for="filter-status">Estado</label>
+            <select id="filter-status">
+              <option value="__all__">Todos</option>
+              <option value="queued">En cola</option>
+              <option value="awaiting_agreed_date">En espera de fecha acordada</option>
+              <option value="en_route">En camino</option>
+              <option value="active_rental">En uso</option>
+              <option value="completed">Retirada / Cerrada</option>
+              <option value="cancelled">Cancelada</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <section id="kpis-row" class="kpis-grid"></section>
+      <section id="zones-container" class="zones-stack"></section>
+    </section>
+  </main>
+
+  <script type="module" src="./ui/main.js"></script>
+</body>
+</html>
