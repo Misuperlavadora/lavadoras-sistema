@@ -1,119 +1,189 @@
-import { describePromo, evaluateOrderExpiration, getStatusLabel, isOverdueAlert } from "../logic/orderRules.js";
+const STATUS_LABELS = {
+  pending_confirmation: "Pendiente confirmación",
+  confirmed: "Confirmado",
+  en_route_delivery: "En camino (entrega)",
+  delivered_active: "Entregado / Activo (24h)",
+  en_route_pickup: "En camino (retiro)",
+  completed: "Completado",
+  cancelled: "Cancelado",
+};
 
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
+const STATUS_BADGE_CLASS = {
+  pending_confirmation: "badge--info",
+  confirmed: "badge--info",
+  en_route_delivery: "badge--promo",
+  delivered_active: "badge--ok",
+  en_route_pickup: "badge--promo",
+  completed: "badge--ok",
+  cancelled: "badge--info",
+};
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-export function renderFeedback(container, message, isError = false) {
+export function renderFeedback(el, message, isError = false) {
+  if (!el) return;
   if (!message) {
-    container.hidden = true;
-    container.textContent = "";
+    el.hidden = true;
+    el.textContent = "";
+    el.classList.remove("feedback--error");
     return;
   }
-  container.hidden = false;
-  container.textContent = message;
-  container.classList.toggle("feedback--error", isError);
+  el.hidden = false;
+  el.textContent = message;
+  el.classList.toggle("feedback--error", Boolean(isError));
 }
 
 export function renderSessionHeader(state, refs) {
-  const loggedIn = Boolean(state.session?.user);
-  refs.authSection.hidden = loggedIn;
-  refs.clientApp.hidden = !loggedIn;
-  refs.sessionBar.hidden = !loggedIn;
-  refs.bottomNav.hidden = !loggedIn;
+  const isLoggedIn = Boolean(state.session?.user);
+  refs.authSection.hidden = isLoggedIn;
+  refs.clientApp.hidden = !isLoggedIn;
+  refs.bottomNav.hidden = !isLoggedIn;
+  refs.sessionBar.hidden = !isLoggedIn;
 
-  if (loggedIn) {
-    const label = state.profile?.full_name || state.session.user.email;
+  if (isLoggedIn) {
+    const label =
+      state.profile?.full_name ||
+      state.session.user.email ||
+      "Cliente";
     refs.sessionUserLabel.textContent = label;
   } else {
     refs.sessionUserLabel.textContent = "";
   }
 }
 
-export function renderPromoBadge(badgeEl, promo) {
-  const info = describePromo(promo);
-  badgeEl.textContent = info.text;
-  badgeEl.className = `badge badge--${info.tone}`;
+export function renderPromoBadge(el, promo) {
+  if (!el) return;
+
+  if (!promo?.enabled) {
+    el.hidden = true;
+    el.textContent = "";
+    el.className = "badge badge--info";
+    return;
+  }
+
+  const completed = Number(promo.completed ?? 0);
+  const required = Number(promo.required ?? 5);
+  const nextFree = Boolean(promo.nextIsFree);
+
+  el.hidden = false;
+  el.className = nextFree ? "badge badge--ok" : "badge badge--promo";
+  el.textContent = nextFree
+    ? `Promo 5+1 activa: ¡este 6to servicio es gratis! (${completed}/${required} completados)`
+    : `Promo 5+1 pide ${required} servicios y el 6to sera gratis (${completed}/${required} completados)`;
 }
 
-export function renderGpsStatus(refs, gps, errorText = "") {
-  if (errorText) {
-    refs.gpsStatus.textContent = errorText;
-    refs.gpsStatus.className = "helper-text helper-text--error";
+export function renderGpsStatus(refs, gps, errorMsg = "") {
+  if (errorMsg) {
+    refs.gpsStatus.textContent = errorMsg;
+    refs.gpsStatus.classList.add("helper-text--error");
     refs.btnClearGps.hidden = !gps;
     return;
   }
+  refs.gpsStatus.classList.remove("helper-text--error");
   if (!gps) {
-    refs.gpsStatus.textContent = "No capturada aún (puedes usar solo punto de referencia).";
-    refs.gpsStatus.className = "helper-text";
+    refs.gpsStatus.textContent = "No capturada aún.";
     refs.btnClearGps.hidden = true;
     return;
   }
-  refs.gpsStatus.textContent = `GPS: ${gps.lat}, ${gps.lng} (±${gps.accuracy_m}m)`;
-  refs.gpsStatus.className = "helper-text";
+  const acc = gps.accuracy ? ` (±${Math.round(gps.accuracy)}m)` : "";
+  refs.gpsStatus.textContent = `GPS: ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}${acc}`;
   refs.btnClearGps.hidden = false;
 }
 
-export function renderRealtimeIndicator(indicatorEl, status) {
+export function renderRealtimeIndicator(el, status) {
+  if (!el) return;
   const isLive = status === "SUBSCRIBED";
-  indicatorEl.textContent = isLive ? "En vivo" : status;
-  indicatorEl.classList.toggle("is-live", isLive);
+  el.textContent = isLive ? "En vivo" : status || "Conectando...";
+  el.classList.toggle("status-dot--live", isLive);
+  el.classList.toggle("is-live", isLive);
 }
 
-export function renderAlertsBanner(container, alerts, onAcknowledge) {
-  container.replaceChildren();
-  for (const alert of alerts) {
-    const card = el(
-      "div",
-      isOverdueAlert(alert) ? "alert-card" : "alert-card alert-card--soon",
-    );
-    const msg = el("span", null, alert.message);
-    const btn = el("button", "btn btn--ghost btn--sm", "Entendido");
-    btn.type = "button";
-    btn.addEventListener("click", () => onAcknowledge(alert.id));
-    card.append(msg, btn);
-    container.appendChild(card);
-  }
-}
-
-export function renderOrdersList(container, orders, warningMinutes) {
-  container.replaceChildren();
-  if (!orders.length) {
-    container.appendChild(el("p", "helper-text", "Aún no tienes encargos registrados."));
+export function renderOrdersList(el, orders, warningMinutes = 60) {
+  if (!el) return;
+  if (!orders?.length) {
+    el.innerHTML = `<p class="helper-text">Aún no tienes encargos registrados.</p>`;
     return;
   }
 
-  const nowMs = Date.now();
-  for (const order of orders) {
-    const item = el("article", "order-item");
-    const top = el("div", "order-item__top");
+  const now = Date.now();
+  el.innerHTML = orders
+    .map((order) => {
+      const statusLabel = STATUS_LABELS[order.status] || order.status;
+      const badgeClass = STATUS_BADGE_CLASS[order.status] || "badge--info";
+      const pickupMs = order.pickup_at ? new Date(order.pickup_at).getTime() : 0;
+      const minutesLeft = pickupMs ? Math.round((pickupMs - now) / 60000) : null;
 
-    const title = el("strong", null, `Encargo #${order.id.slice(0, 8)}`);
-    const statusBadge = el("span", "badge badge--info", getStatusLabel(order.status));
-    top.append(title, statusBadge);
+      let countdownNote = "";
+      if (
+        order.status !== "completed" &&
+        order.status !== "cancelled" &&
+        minutesLeft !== null
+      ) {
+        if (minutesLeft <= 0) {
+          countdownNote = `<div class="helper-text helper-text--error">Ventana de retiro vencida (${Math.abs(minutesLeft)} min).</div>`;
+        } else if (minutesLeft <= warningMinutes) {
+          countdownNote = `<div class="helper-text helper-text--error">Retiro próximo en ${minutesLeft} min.</div>`;
+        }
+      }
 
-    if (order.is_promo_free) {
-      top.appendChild(el("span", "badge badge--promo", "GRATIS 5+1"));
-    }
+      const gpsLink =
+        order.gps_lat != null && order.gps_lng != null
+          ? `<a href="https://maps.google.com/?q=${order.gps_lat},${order.gps_lng}" target="_blank" rel="noopener noreferrer">Ver GPS</a>`
+          : "Sin GPS";
 
-    const exp = evaluateOrderExpiration(order, nowMs, warningMinutes);
-    if (exp.label) {
-      top.appendChild(
-        el("span", exp.expired ? "badge badge--promo" : "badge badge--ok", exp.label),
-      );
-    }
+      return `
+        <article class="order-item">
+          <div class="order-item__top">
+            <strong>#${escapeHtml(String(order.id).slice(0, 8))} · ${escapeHtml(order.zone_label || "")}</strong>
+            <span class="badge ${badgeClass}">${escapeHtml(statusLabel)}</span>
+          </div>
+          <div class="order-item__meta">
+            <span>Recepción: ${escapeHtml(new Date(order.receiver_at).toLocaleString("es-VE"))}</span>
+            <span>Retiro: ${escapeHtml(new Date(order.pickup_at).toLocaleString("es-VE"))}</span>
+            <span>Referencia: ${escapeHtml(order.location_reference || "")}</span>
+            <span>Ubicación: ${gpsLink}</span>
+          </div>
+          ${countdownNote}
+        </article>
+      `;
+    })
+    .join("");
+}
 
-    const meta = el("div", "order-item__meta");
-    meta.append(
-      el("span", null, `Zona: ${order.zone_label} — Ref: ${order.location_reference}`),
-      el("span", null, `Recepción: ${new Date(order.receiver_at).toLocaleString("es-VE")}`),
-      el("span", null, `Retiro máx: ${new Date(order.pickup_at).toLocaleString("es-VE")}`),
-    );
-
-    item.append(top, meta);
-    container.appendChild(item);
+export function renderAlertsBanner(el, alerts, onAcknowledge) {
+  if (!el) return;
+  if (!alerts?.length) {
+    el.innerHTML = "";
+    return;
   }
+
+  el.innerHTML = alerts
+    .map((alert) => {
+      const isSoon = alert.alert_type === "warning_60m";
+      return `
+        <div class="alert-card ${isSoon ? "alert-card--soon" : ""}">
+          <span>${escapeHtml(alert.message || "Aviso de encargo")}</span>
+          <button type="button" class="btn btn--ghost btn--sm" data-ack-id="${escapeHtml(alert.id)}">
+            Entendido
+          </button>
+        </div>
+      `;
+    })
+    .join("");
+
+  el.querySelectorAll("[data-ack-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-ack-id");
+      if (id && typeof onAcknowledge === "function") {
+        onAcknowledge(id);
+      }
+    });
+  });
 }
