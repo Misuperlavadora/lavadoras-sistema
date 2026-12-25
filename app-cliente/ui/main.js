@@ -193,28 +193,73 @@ function bindEvents() {
 
   refs.registerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (registerCooldownTimer) return;
+
     renderFeedback(refs.feedbackBanner, "");
+    const submitBtn = refs.registerForm.querySelector('button[type="submit"]');
+
     const input = {
       full_name: refs.registerForm.full_name.value,
       email: refs.registerForm.email.value,
       phone: refs.registerForm.phone.value,
       password: refs.registerForm.password.value,
     };
+
     const check = validateRegisterInput(input);
     if (!check.valid) {
       renderFeedback(refs.feedbackBanner, check.reason, true);
       return;
     }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Registrando...";
+    }
+
     try {
       const res = await registerClient(input);
-      if (!res.session) {
+
+      if (res?.session) {
+        // Si Supabase tiene desactivada la confirmación de correo, entra directo
+        renderFeedback(refs.feedbackBanner, "¡Cuenta creada e iniciada correctamente!", false);
+      } else {
+        // Caso normal con confirmación de correo activada en Supabase
         renderFeedback(
           refs.feedbackBanner,
-          "Cuenta creada. Revisa tu correo para confirmar si aplica.",
+          `¡Registro exitoso! Revisa tu correo (${input.email.trim()}) y haz clic en el enlace de verificación para activar tu cuenta.`,
+          false,
         );
+        // Opcional: limpiar el formulario y dejar el botón en espera de 60s
+        // para evitar que el usuario lo presione repetidamente
+        startRegisterCooldown(60, submitBtn);
       }
     } catch (err) {
-      renderFeedback(refs.feedbackBanner, err.message, true);
+      const rawMsg = err?.message ?? "";
+      const retrySeconds = parseRetrySeconds(rawMsg);
+
+      if (retrySeconds) {
+        startRegisterCooldown(retrySeconds, submitBtn);
+      } else if (/already registered|already exists/i.test(rawMsg)) {
+        renderFeedback(
+          refs.feedbackBanner,
+          "Este correo ya está registrado. Intenta iniciar sesión o revisa tu correo para verificarlo.",
+          true,
+        );
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Crear cuenta";
+        }
+      } else {
+        renderFeedback(
+          refs.feedbackBanner,
+          rawMsg || "No se pudo completar el registro. Intenta de nuevo.",
+          true,
+        );
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Crear cuenta";
+        }
+      }
     }
   });
 
