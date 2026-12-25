@@ -139,7 +139,7 @@ function resetRegisterButton(submitBtn) {
   submitBtn.textContent = "Crear cuenta";
 }
 
-function startRegisterCooldown(seconds, submitBtn) {
+function startRegisterCooldown(seconds, submitBtn, showErrorMessage = false) {
   clearInterval(registerCooldownTimer);
   let remaining = seconds;
 
@@ -148,18 +148,21 @@ function startRegisterCooldown(seconds, submitBtn) {
       clearInterval(registerCooldownTimer);
       registerCooldownTimer = null;
       resetRegisterButton(submitBtn);
-      renderFeedback(refs.feedbackBanner, "Ya puedes volver a intentarlo.", false);
       return;
     }
+
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = `Espera ${remaining}s...`;
+      submitBtn.textContent = `Reintentar en ${remaining}s`;
     }
-    renderFeedback(
-      refs.feedbackBanner,
-      `Por seguridad, ya hiciste una solicitud reciente. Vuelve a intentarlo en ${remaining} segundo${remaining === 1 ? "" : "s"}.`,
-      true,
-    );
+
+    if (showErrorMessage) {
+      renderFeedback(
+        refs.feedbackBanner,
+        `Ya hiciste un intento reciente. Espera ${remaining} segundo${remaining === 1 ? "" : "s"} antes de volver a intentarlo.`,
+        true,
+      );
+    }
   };
 
   updateUi();
@@ -226,14 +229,14 @@ function bindEvents() {
           `¡Registro exitoso! Revisa tu correo (${input.email.trim()}) y haz clic en el enlace de verificación para activar tu cuenta.`,
           false,
         );
-        startRegisterCooldown(60, submitBtn);
+        startRegisterCooldown(60, submitBtn, false);
       }
     } catch (err) {
       const rawMsg = err?.message ?? "";
       const retrySeconds = parseRetrySeconds(rawMsg);
 
       if (retrySeconds) {
-        startRegisterCooldown(retrySeconds, submitBtn);
+        startRegisterCooldown(retrySeconds, submitBtn, true);
       } else if (/already registered|already exists/i.test(rawMsg)) {
         renderFeedback(
           refs.feedbackBanner,
@@ -244,7 +247,7 @@ function bindEvents() {
       } else if (/rate limit/i.test(rawMsg)) {
         renderFeedback(
           refs.feedbackBanner,
-          "Se alcanzó el límite temporal de envíos de correo de la base de datos. Intenta de nuevo más tarde.",
+          "Se alcanzó el límite temporal de envío de correos de prueba. Intenta de nuevo más tarde.",
           true,
         );
         resetRegisterButton(submitBtn);
