@@ -249,17 +249,26 @@ function bindEvents() {
           submitBtn.disabled = false;
           submitBtn.textContent = "Crear cuenta";
         }
-      } else {
+      } 
+      } 
+      else {
         renderFeedback(
           refs.feedbackBanner,
           rawMsg || "No se pudo completar el registro. Intenta de nuevo.",
           true,
         );
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = "Crear cuenta";
-        }
-      }
+        } else if (/rate limit/i.test(rawMsg)) {
+  renderFeedback(
+    refs.feedbackBanner,
+    "Se alcanzó el límite temporal de envío de correos de prueba. Intenta de nuevo más tarde.",
+    true,
+  );
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Crear cuenta";
+  }
+}
+
     }
   });
 
