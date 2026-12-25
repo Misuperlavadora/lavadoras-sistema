@@ -1,6 +1,6 @@
 export const ADMIN_CONFIG = Object.freeze({
-  SUPABASE_URL: "https://TU_PROYECTO.supabase.co",
-  SUPABASE_ANON_KEY: "TU_ANON_KEY_PUBLICA",
+  SUPABASE_URL: "https://jsoseehzebyachkzjlzp.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable__wyr5wL1LegMRRmIm_utmg_Ob7hVPHY",
   BRAND_NAME: "Mi super Lavadora",
   BRAND_SLOGAN: "Delivery hasta su casa",
   LOGO_PATH: "./assets/logo-mi-super-lavadora.jpg",
