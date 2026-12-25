@@ -126,6 +126,51 @@ async function hydrateClientWorkspace(session) {
   });
 }
 
+let registerCooldownTimer = null;
+
+function parseRetrySeconds(errorMessage) {
+  if (typeof errorMessage !== "string") return null;
+  const match = errorMessage.match(/after\s+(\d+)\s*second/i);
+  return match ? Number(match[1]) : null;
+}
+
+function startRegisterCooldown(seconds, submitBtn) {
+  clearInterval(registerCooldownTimer);
+  let remaining = seconds;
+
+  const updateUi = () => {
+    if (remaining <= 0) {
+      clearInterval(registerCooldownTimer);
+      registerCooldownTimer = null;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Crear cuenta";
+      }
+      renderFeedback(
+        refs.feedbackBanner,
+        "Ya puedes volver a intentarlo.",
+        false,
+      );
+      return;
+    }
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = `Espera ${remaining}s...`;
+    }
+    renderFeedback(
+      refs.feedbackBanner,
+      `Por seguridad, ya hiciste una solicitud reciente. Vuelve a intentarlo en ${remaining} segundo${remaining === 1 ? "" : "s"}.`,
+      true,
+    );
+  };
+
+  updateUi();
+  registerCooldownTimer = setInterval(() => {
+    remaining -= 1;
+    updateUi();
+  }, 1000);
+}
+
 function bindEvents() {
   refs.tabLogin.addEventListener("click", () => setAuthTab("login"));
   refs.tabRegister.addEventListener("click", () => setAuthTab("register"));
