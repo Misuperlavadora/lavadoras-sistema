@@ -40,7 +40,7 @@ body {
 
 .brand__logo {
   display: block;
-  width: 30%;
+  width: 80%;
   height: 56px;
   object-fit: contain;
   border-radius: var(--radius-sm);
