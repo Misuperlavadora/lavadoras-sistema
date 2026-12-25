@@ -49,17 +49,6 @@ export async function registerClient({ full_name, email, phone, password }) {
   });
   if (error) throw error;
 
-  if (data.user) {
-    const { error: profileError } = await supabase.from("profiles").upsert({
-      id: data.user.id,
-      role: "client",
-      full_name: full_name.trim(),
-      email: normalizedEmail,
-      phone: normalizedPhone,
-    });
-    if (profileError) throw profileError;
-  }
-
   return data;
 }
 
