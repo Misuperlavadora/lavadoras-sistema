@@ -35,11 +35,13 @@ export async function loginWithEmail({ email, password }) {
 export async function registerClient({ full_name, email, phone, password }) {
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedPhone = phone.trim();
+  const redirectTo = new URL("./confirmado.html", window.location.href).href;
 
   const { data, error } = await supabase.auth.signUp({
     email: normalizedEmail,
     password,
     options: {
+      emailRedirectTo: redirectTo,
       data: {
         full_name: full_name.trim(),
         phone: normalizedPhone,
