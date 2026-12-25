@@ -24,7 +24,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
+  min-height: 76px;
+  padding: 10px 16px;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-soft);
@@ -33,48 +34,20 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
   min-width: 0;
   flex: 1 1 auto;
 }
 
 .brand__logo {
-  width: 88px;
-  height: 54px;
-  flex: 0 0 auto;
+  display: block;
+  width: auto;
+  max-width: min(240px, 68vw);
+  height: 56px;
   object-fit: contain;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-soft);
   background: var(--bg-sky);
-  padding: 2px;
-}
-
-.brand__text {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.brand__title {
-  margin: 0;
-  font-size: clamp(0.96rem, 4.3vw, 1.16rem);
-  line-height: 1.15;
-  color: var(--brand-blue-dark);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.brand__slogan {
-  margin: 2px 0 0;
-  font-size: 0.68rem;
-  line-height: 1.15;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--brand-red);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 4px 8px;
 }
 
 .session-bar {
