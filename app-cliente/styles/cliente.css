@@ -24,7 +24,7 @@ body {
 .topbar .brand__logo {
   display: block;
   width: auto;
-  max-width: 100%;
+  max-width: 80%;
   height: 72px; /* sube aquí si quieres más presencia, cuidando el alto del header */
   max-height: none;
   object-fit: contain;
