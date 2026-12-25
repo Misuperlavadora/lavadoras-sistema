@@ -244,7 +244,7 @@ function bindEvents() {
       } else if (/rate limit/i.test(rawMsg)) {
         renderFeedback(
           refs.feedbackBanner,
-          "Se alcanzó el límite temporal de envío de correos de prueba. Intenta de nuevo más tarde.",
+          "Se alcanzó el límite temporal de envíos de correo de la base de datos. Intenta de nuevo más tarde.",
           true,
         );
         resetRegisterButton(submitBtn);
