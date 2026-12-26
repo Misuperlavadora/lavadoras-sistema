@@ -12,11 +12,12 @@ export function renderAdminFeedback(container, message, isError = false) {
   if (!message) {
     container.hidden = true;
     container.textContent = "";
+    container.classList.remove("feedback--error");
     return;
   }
   container.hidden = false;
   container.textContent = message;
-  container.classList.toggle("feedback--error", isError);
+  container.classList.toggle("feedback--error", Boolean(isError));
 }
 
 export function renderAdminAuthGate(refs, { session, profile }) {
@@ -26,13 +27,21 @@ export function renderAdminAuthGate(refs, { session, profile }) {
   refs.sessionBar.hidden = !authorized;
 
   if (authorized) {
-    refs.userLabel.textContent = `${profile.full_name} (${profile.email})`;
+    refs.userLabel.textContent = `${profile.full_name || "Admin"} (${profile.email || ""})`;
+  } else {
+    refs.userLabel.textContent = "";
   }
 }
 
 export function renderRealtimeBadge(indicatorEl, status) {
   const live = status === "SUBSCRIBED";
-  indicatorEl.textContent = live ? "En vivo" : status;
+  const labelMap = {
+    SUBSCRIBED: "En vivo",
+    CHANNEL_ERROR: "Error canal",
+    TIMED_OUT: "Tiempo agotado",
+    CLOSED: "Cerrado",
+  };
+  indicatorEl.textContent = labelMap[status] || status || "Desconectado";
   indicatorEl.classList.toggle("is-live", live);
 }
 
@@ -86,7 +95,8 @@ export function renderAdminAlerts(container, alerts, onAck) {
   container.replaceChildren();
   for (const alert of alerts) {
     const card = el("div", "alert-card");
-    card.append(el("span", null, `Pedido ${alert.order_id.slice(0, 8)}: ${alert.message}`));
+    const orderPrefix = String(alert.order_id ?? "").slice(0, 8);
+    card.append(el("span", null, `Pedido ${orderPrefix}: ${alert.message || "Aviso"}`));
     const btn = el("button", "btn btn--ghost btn--sm", "Marcar atendida");
     btn.type = "button";
     btn.addEventListener("click", () => onAck(alert.id));
@@ -145,14 +155,22 @@ export function renderZoneGroups(container, filteredOrders, onStatusChange) {
 
       // Ubicación
       const tdLoc = document.createElement("td");
-      const gpsText =
-        order.gps_lat != null && order.gps_lng != null
-          ? `GPS ${order.gps_lat.toFixed(4)}, ${order.gps_lng.toFixed(4)}`
-          : "Sin GPS";
-      tdLoc.append(
-        el("div", null, order.location_reference),
-        el("span", "helper-text", `${gpsText} · ${order.client_on_site ? "En sitio" : "No en sitio"}`),
-      );
+      tdLoc.append(el("div", null, order.location_reference || ""));
+      if (order.gps_lat != null && order.gps_lng != null) {
+        const link = document.createElement("a");
+        link.href = `https://maps.google.com/?q=${order.gps_lat},${order.gps_lng}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = `GPS ${Number(order.gps_lat).toFixed(4)}, ${Number(order.gps_lng).toFixed(4)}`;
+        tdLoc.append(
+          link,
+          el("span", "helper-text", ` · ${order.client_on_site ? "En sitio" : "No en sitio"}`),
+        );
+      } else {
+        tdLoc.append(
+          el("span", "helper-text", `Sin GPS · ${order.client_on_site ? "En sitio" : "No en sitio"}`),
+        );
+      }
 
       // Ventana
       const tdWin = document.createElement("td");
@@ -166,17 +184,18 @@ export function renderZoneGroups(container, filteredOrders, onStatusChange) {
 
       // Promo
       const tdPromo = document.createElement("td");
-      tdPromo.appendChild(
+      const cycleCount = Number(order.promo_cycle_completed_count ?? 0);
+      tdPromo.append(
         el(
           "span",
           order.is_promo_free ? "badge badge--promo" : "badge badge--ok",
-          order.is_promo_free ? "GRATIS 5+1" : `Ciclo ${order.promo_cycle_completed_count}/5`,
+          order.is_promo_free ? "GRATIS 5+1" : `Ciclo ${cycleCount}/5`,
         ),
       );
 
       // Estado actual
       const tdStatus = document.createElement("td");
-      tdStatus.appendChild(
+      tdStatus.append(
         el("span", "badge badge--info", ORDER_STATUS_LABELS[order.status] ?? order.status),
       );
 
