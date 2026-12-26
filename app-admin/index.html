@@ -22,7 +22,7 @@
     </div>
     <div id="admin-session-bar" class="session-bar" hidden>
       <span id="admin-user-label" class="session-bar__user"></span>
-      <span id="admin-realtime-status" class="status-dot">Conectando...</span>
+      <span id="admin-realtime-status" class="status-dot">Desconectado</span>
       <button id="btn-admin-logout" type="button" class="btn btn--ghost">Cerrar sesión</button>
     </div>
   </header>
@@ -83,6 +83,9 @@
               <option value="cancelled">Cancelada</option>
             </select>
           </div>
+          <button id="btn-clear-closed-orders" type="button" class="btn btn--ghost btn--sm">
+            Limpiar cerrados
+          </button>
         </div>
       </div>
 
