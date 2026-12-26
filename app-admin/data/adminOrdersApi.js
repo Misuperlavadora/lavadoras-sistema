@@ -83,6 +83,31 @@ export async function updateOrderStatus(orderId, nextStatus, adminNotes = null) 
   return data;
 }
 
+export async function deleteClosedOrders() {
+  const { data: closed, error: fetchErr } = await supabase
+    .from("rental_orders")
+    .select("id")
+    .in("status", ["completed", "cancelled"]);
+  if (fetchErr) throw fetchErr;
+
+  const ids = (closed ?? []).map((o) => o.id);
+  if (!ids.length) return 0;
+
+  const { error: alertsErr } = await supabase
+    .from("order_expiration_alerts")
+    .delete()
+    .in("order_id", ids);
+  if (alertsErr) throw alertsErr;
+
+  const { error: delErr } = await supabase
+    .from("rental_orders")
+    .delete()
+    .in("id", ids);
+  if (delErr) throw delErr;
+
+  return ids.length;
+}
+
 export async function fetchOpenAdminAlerts() {
   const { data, error } = await supabase
     .from("order_expiration_alerts")
