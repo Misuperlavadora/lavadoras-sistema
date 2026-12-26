@@ -367,7 +367,11 @@ bindEvents();
 
 subscribeAuthState(async (session) => {
   if (session) {
-    await hydrateClientWorkspace(session);
+    try {
+      await hydrateClientWorkspace(session);
+    } catch (err) {
+      renderFeedback(refs.feedbackBanner, err?.message || "No se pudo cargar tu sesión.", true);
+    }
   } else {
     unsubscribeRealtime?.();
     resetSessionState();
@@ -375,10 +379,15 @@ subscribeAuthState(async (session) => {
   }
 });
 
-getCurrentSession().then((session) => {
-  if (session) {
-    hydrateClientWorkspace(session);
-  } else {
+getCurrentSession()
+  .then(async (session) => {
+    if (session) {
+      await hydrateClientWorkspace(session);
+    } else {
+      renderSessionHeader(getSessionState(), refs);
+    }
+  })
+  .catch((err) => {
+    renderFeedback(refs.feedbackBanner, err?.message || "Error al comprobar la sesión.", true);
     renderSessionHeader(getSessionState(), refs);
-  }
-});
+  });
