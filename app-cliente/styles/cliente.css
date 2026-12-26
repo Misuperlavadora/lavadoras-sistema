@@ -24,8 +24,8 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 10px 14px;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-soft);
@@ -47,10 +47,21 @@ body {
   min-width: 0;
 }
 
-.topbar:has(.session-bar:not([hidden])) .brand {
+.topbar:has(.session-bar:not([hidden])),
+.topbar.has-session {
+  flex-wrap: nowrap;
+}
+
+.topbar:has(.session-bar:not([hidden])) .brand,
+.topbar.has-session .brand {
   margin-inline: 0;
-  width: min(260px, 60vw);
-  height: 64px;
+  flex: 0 1 156px;
+  width: auto;
+  min-width: 112px;
+  height: 48px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  box-shadow: none;
 }
 
 .brand__logo {
@@ -65,17 +76,23 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   margin-inline-start: auto;
 }
 
 .session-bar__user {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
-  max-width: 110px;
+  max-width: 118px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.session-bar .btn {
+  padding: 8px 11px;
+  font-size: 0.82rem;
 }
 
 .container {
