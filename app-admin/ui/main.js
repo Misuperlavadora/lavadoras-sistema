@@ -1,5 +1,6 @@
 import {
   acknowledgeAdminAlert,
+  deleteClosedOrders,
   fetchAllOrdersWithClients,
   fetchOpenAdminAlerts,
   getAdminSession,
@@ -37,6 +38,7 @@ const refs = {
   promoStatusText: document.getElementById("promo-status-text"),
   filterZone: document.getElementById("filter-zone"),
   filterStatus: document.getElementById("filter-status"),
+  btnClearClosed: document.getElementById("btn-clear-closed-orders"),
   kpisRow: document.getElementById("kpis-row"),
   zonesContainer: document.getElementById("zones-container"),
 };
@@ -236,6 +238,41 @@ function bindAdminEvents() {
   refs.filterStatus.addEventListener("change", () => {
     adminState.filters.status = refs.filterStatus.value;
     renderAll();
+  });
+
+  refs.btnClearClosed?.addEventListener("click", async () => {
+    const closedCount = adminState.orders.filter(
+      (o) => o.status === "completed" || o.status === "cancelled",
+    ).length;
+
+    if (closedCount === 0) {
+      renderAdminFeedback(refs.feedback, "No hay pedidos completados ni cancelados para limpiar.");
+      return;
+    }
+
+    const ok = window.confirm(
+      `¿Eliminar ${closedCount} pedido(s) completado(s) o cancelado(s)? Esta acción no se puede deshacer.`,
+    );
+    if (!ok) return;
+
+    refs.btnClearClosed.disabled = true;
+    try {
+      const removed = await deleteClosedOrders();
+      adminState.orders = adminState.orders.filter(
+        (o) => o.status !== "completed" && o.status !== "cancelled",
+      );
+      adminState.alerts = await fetchOpenAdminAlerts().catch(() => adminState.alerts);
+      renderAll();
+      renderAdminFeedback(refs.feedback, `Se eliminaron ${removed} pedido(s) cerrados.`);
+    } catch (err) {
+      renderAdminFeedback(
+        refs.feedback,
+        err?.message || "No se pudieron limpiar los pedidos cerrados.",
+        true,
+      );
+    } finally {
+      refs.btnClearClosed.disabled = false;
+    }
   });
 }
 
