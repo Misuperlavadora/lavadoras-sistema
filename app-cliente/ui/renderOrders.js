@@ -1,4 +1,8 @@
 const STATUS_LABELS = {
+  queued: "En cola",
+  awaiting_agreed_date: "Esperando fecha acordada",
+  en_route: "En camino",
+  active_rental: "Activo (24h)",
   pending_confirmation: "Pendiente confirmación",
   confirmed: "Confirmado",
   en_route_delivery: "En camino (entrega)",
@@ -9,6 +13,10 @@ const STATUS_LABELS = {
 };
 
 const STATUS_BADGE_CLASS = {
+  queued: "badge--info",
+  awaiting_agreed_date: "badge--info",
+  en_route: "badge--promo",
+  active_rental: "badge--ok",
   pending_confirmation: "badge--info",
   confirmed: "badge--info",
   en_route_delivery: "badge--promo",
@@ -68,7 +76,7 @@ export function renderPromoBadge(el, promo) {
     return;
   }
 
-  const completed = Number(promo.completed ?? 0);
+  const completed = Number(promo.completed ?? promo.completedInCycle ?? 0);
   const required = Number(promo.required ?? 5);
   const nextFree = Boolean(promo.nextIsFree);
 
