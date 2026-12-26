@@ -23,7 +23,7 @@ body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 10px 18px;
+  padding: 12px 18px;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-soft);
@@ -32,16 +32,30 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  min-width: 0;
+  justify-content: center;
+  width: min(320px, 72vw);
+  height: 76px;
+  margin-inline: auto;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #e8f3fc 0%, #dceefa 100%);
+  border: 1px solid rgba(17, 68, 130, 0.14);
+  box-shadow: 0 6px 18px rgba(17, 68, 130, 0.08);
+  overflow: hidden;
+}
+
+.topbar:has(.session-bar:not([hidden])) .brand {
+  margin-inline: 0;
+  width: min(260px, 60vw);
+  height: 64px;
 }
 
 .brand__logo {
   display: block;
-  width: 140px;
-  height: 52px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  border-radius: 10px;
 }
 
 .session-bar {
@@ -50,6 +64,7 @@ body {
   gap: 10px;
   flex-wrap: wrap;
   flex-shrink: 0;
+  margin-inline-start: auto;
 }
 
 .session-bar__user {
@@ -91,6 +106,7 @@ body {
   max-width: 440px;
   width: 100%;
   margin: 16px auto;
+  border-radius: 18px;
 }
 
 .admin-layout {
