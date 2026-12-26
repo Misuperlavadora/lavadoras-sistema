@@ -16,6 +16,38 @@ body {
   padding-bottom: 84px;
 }
 
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.brand__logo {
+  display: block;
+  width: 50%;
+  height: 56px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: var(--bg-sky);
+  padding: 4px 8px;
+}
+
+
 .topbar .brand {
   flex: 1 1 auto;
   min-width: 0;
@@ -25,7 +57,7 @@ body {
   display: block;
   width: auto;
   max-width: 80%;
-  height: 72px; /* sube aquí si quieres más presencia, cuidando el alto del header */
+  height: 76px; /* sube aquí si quieres más presencia, cuidando el alto del header */
   max-height: none;
   object-fit: contain;
   border-radius: var(--radius-sm);
