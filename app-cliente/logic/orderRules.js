@@ -42,7 +42,9 @@ export function validateClientOrderForm(formValues, gps) {
       zone_label: (formValues.zone_label || "sin_zona").trim(),
       client_on_site: Boolean(formValues.client_on_site),
       location_reference: check.reference,
-      gps: gps ?? null,
+      gps_lat: gps?.lat ?? null,
+      gps_lng: gps?.lng ?? null,
+      gps_accuracy: gps?.accuracy ?? null,
     },
   };
 }
