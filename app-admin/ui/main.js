@@ -51,6 +51,28 @@ const adminState = {
 };
 
 let unsubscribeRealtime = null;
+let hydratingPromise = null;
+let lastHydratedUserId = null;
+
+function clearAdminWorkspace(realtimeLabel = "Desconectado") {
+  unsubscribeRealtime?.();
+  unsubscribeRealtime = null;
+  lastHydratedUserId = null;
+
+  adminState.session = null;
+  adminState.profile = null;
+  adminState.orders = [];
+  adminState.alerts = [];
+  adminState.promo = null;
+
+  refs.kpisRow.replaceChildren();
+  refs.zonesContainer.replaceChildren();
+  refs.alerts.replaceChildren();
+  refs.togglePromo.checked = false;
+  refs.promoStatusText.textContent = "Sin sesión administrativa.";
+  renderRealtimeBadge(refs.realtimeStatus, realtimeLabel);
+  renderAdminAuthGate(refs, adminState);
+}
 
 function renderAll() {
   renderAdminAuthGate(refs, adminState);
@@ -76,72 +98,118 @@ async function handleStatusChange(orderId, nextStatus) {
     renderAll();
     renderAdminFeedback(refs.feedback, `Estado actualizado para #${orderId.slice(0, 8)}.`);
   } catch (err) {
-    renderAdminFeedback(refs.feedback, err.message, true);
+    renderAdminFeedback(refs.feedback, err?.message || "No se pudo actualizar el estado.", true);
     renderAll();
   }
 }
 
 async function handleAckAlert(alertId) {
-  await acknowledgeAdminAlert(alertId);
-  adminState.alerts = adminState.alerts.filter((a) => a.id !== alertId);
-  renderAdminAlerts(refs.alerts, adminState.alerts, handleAckAlert);
+  try {
+    await acknowledgeAdminAlert(alertId);
+    adminState.alerts = adminState.alerts.filter((a) => a.id !== alertId);
+    renderAdminAlerts(refs.alerts, adminState.alerts, handleAckAlert);
+  } catch (err) {
+    renderAdminFeedback(refs.feedback, err?.message || "No se pudo marcar la alerta.", true);
+  }
 }
 
-async function hydrateAdmin(session) {
-  try {
-    const profile = await verifyAdminRole(session.user.id);
-    const [orders, alerts, promo] = await Promise.all([
-      fetchAllOrdersWithClients(),
-      fetchOpenAdminAlerts(),
-      fetchPromoSettings(),
-    ]);
-
-    adminState.session = session;
-    adminState.profile = profile;
-    adminState.orders = orders;
-    adminState.alerts = alerts;
-    adminState.promo = promo;
-    renderAll();
-
-    unsubscribeRealtime?.();
-    unsubscribeRealtime = subscribeAdminRealtime({
-      onStatus: (status) => renderRealtimeBadge(refs.realtimeStatus, status),
-      onOrderChange: (payload) => {
-        if (!payload.new) return;
-        adminState.orders = upsertAdminOrder(adminState.orders, payload.new);
-        renderAll();
-      },
-      onAlertInsert: (newAlert) => {
-        if (!newAlert) return;
-        if (adminState.alerts.some((a) => a.id === newAlert.id)) return;
-        adminState.alerts = [newAlert, ...adminState.alerts];
-        renderAdminAlerts(refs.alerts, adminState.alerts, handleAckAlert);
-      },
-    });
-  } catch (err) {
-    renderAdminFeedback(refs.feedback, err.message, true);
-    await logoutAdmin();
+async function hydrateAdmin(session, { force = false } = {}) {
+  const userId = session?.user?.id;
+  if (!userId) {
+    clearAdminWorkspace("Desconectado");
+    return;
   }
+
+  if (!force && hydratingPromise) {
+    return hydratingPromise;
+  }
+
+  if (!force && lastHydratedUserId === userId && adminState.profile?.role === "admin") {
+    return;
+  }
+
+  hydratingPromise = (async () => {
+    try {
+      renderRealtimeBadge(refs.realtimeStatus, "Verificando...");
+      const profile = await verifyAdminRole(userId);
+      const [orders, alerts, promo] = await Promise.all([
+        fetchAllOrdersWithClients(),
+        fetchOpenAdminAlerts(),
+        fetchPromoSettings(),
+      ]);
+
+      adminState.session = session;
+      adminState.profile = profile;
+      adminState.orders = orders;
+      adminState.alerts = alerts;
+      adminState.promo = promo;
+      lastHydratedUserId = userId;
+      renderAll();
+
+      unsubscribeRealtime?.();
+      unsubscribeRealtime = subscribeAdminRealtime({
+        onStatus: (status) => renderRealtimeBadge(refs.realtimeStatus, status),
+        onOrderChange: (payload) => {
+          if (!payload.new) return;
+          adminState.orders = upsertAdminOrder(adminState.orders, payload.new);
+          renderAll();
+        },
+        onAlertInsert: (newAlert) => {
+          if (!newAlert) return;
+          if (adminState.alerts.some((a) => a.id === newAlert.id)) return;
+          adminState.alerts = [newAlert, ...adminState.alerts];
+          renderAdminAlerts(refs.alerts, adminState.alerts, handleAckAlert);
+        },
+      });
+    } catch (err) {
+      clearAdminWorkspace("Sin acceso");
+      renderAdminFeedback(
+        refs.feedback,
+        err?.message || "Acceso denegado: esta cuenta no tiene rol administrador.",
+        true,
+      );
+      try {
+        await logoutAdmin();
+      } catch {
+        // Ignorar error secundario al limpiar sesión no autorizada
+      }
+    } finally {
+      hydratingPromise = null;
+    }
+  })();
+
+  return hydratingPromise;
 }
 
 function bindAdminEvents() {
   refs.loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     renderAdminFeedback(refs.feedback, "");
+    const submitBtn = refs.loginForm.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Ingresando...";
+    }
     try {
       await loginAdmin(refs.loginForm.email.value, refs.loginForm.password.value);
     } catch (err) {
-      renderAdminFeedback(refs.feedback, err.message, true);
+      renderAdminFeedback(refs.feedback, err?.message || "Error al iniciar sesión.", true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Ingresar al panel";
+      }
     }
   });
 
   refs.btnLogout.addEventListener("click", async () => {
-    unsubscribeRealtime?.();
-    unsubscribeRealtime = null;
-    await logoutAdmin();
-    adminState.session = null;
-    adminState.profile = null;
-    renderAdminAuthGate(refs, adminState);
+    clearAdminWorkspace("Desconectado");
+    renderAdminFeedback(refs.feedback, "");
+    try {
+      await logoutAdmin();
+    } catch (err) {
+      renderAdminFeedback(refs.feedback, err?.message || "No se pudo cerrar sesión.", true);
+    }
   });
 
   refs.togglePromo.addEventListener("change", async () => {
@@ -156,7 +224,7 @@ function bindAdminEvents() {
       );
     } catch (err) {
       refs.togglePromo.checked = !desired;
-      renderAdminFeedback(refs.feedback, err.message, true);
+      renderAdminFeedback(refs.feedback, err?.message || "No se pudo actualizar la promo.", true);
     }
   });
 
@@ -172,18 +240,22 @@ function bindAdminEvents() {
 }
 
 bindAdminEvents();
+clearAdminWorkspace("Desconectado");
 
 subscribeAdminAuth(async (session) => {
   if (session) {
     await hydrateAdmin(session);
   } else {
-    unsubscribeRealtime?.();
-    adminState.session = null;
-    adminState.profile = null;
-    renderAdminAuthGate(refs, adminState);
+    clearAdminWorkspace("Desconectado");
   }
 });
 
-getAdminSession().then((session) => {
-  if (session) hydrateAdmin(session);
-});
+getAdminSession()
+  .then(async (session) => {
+    if (session) {
+      await hydrateAdmin(session);
+    }
+  })
+  .catch(() => {
+    clearAdminWorkspace("Desconectado");
+  });
