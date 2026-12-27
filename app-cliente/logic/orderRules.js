@@ -67,21 +67,25 @@ export function formatWindowSummary(receiverLocal, pickupLocal) {
 }
 
 export function describePromo(promo) {
-  const remaining = Math.max(0, promo.required - promo.completedInCycle);
-  if (!promo.enabled) {
+  const required = Math.max(1, Number(promo?.required ?? 5));
+  const rawCompleted = Math.max(0, Number(promo?.completedInCycle ?? 0));
+  const cappedCompleted = Math.min(rawCompleted, required);
+  const remaining = Math.max(0, required - cappedCompleted);
+
+  if (!promo?.enabled) {
     return {
-      text: `Promo 5+1 desactivada (${promo.completedInCycle}/${promo.required} completados)`,
+      text: `Promo 5+1 desactivada (${cappedCompleted}/${required} completados)`,
       tone: "info",
     };
   }
-  if (remaining === 0) {
+  if (promo?.nextIsFree || rawCompleted >= required) {
     return {
-      text: "¡Tu próximo encargo es GRATIS (promo 5+1 activa)!",
+      text: `¡Tu próximo encargo es GRATIS (promo 5+1 activa, ${cappedCompleted}/${required})!`,
       tone: "promo",
     };
   }
   return {
-    text: `Promo 5+1 activa: faltan ${remaining} encargo(s) completado(s)`,
+    text: `Promo 5+1 activa: faltan ${remaining} encargo(s) completado(s) (${cappedCompleted}/${required})`,
     tone: "ok",
   };
 }
