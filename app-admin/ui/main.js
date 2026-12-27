@@ -38,6 +38,7 @@ const refs = {
   promoStatusText: document.getElementById("promo-status-text"),
   filterZone: document.getElementById("filter-zone"),
   filterStatus: document.getElementById("filter-status"),
+  btnRefresh: document.getElementById("btn-refresh-orders"),
   btnClearClosed: document.getElementById("btn-clear-closed-orders"),
   kpisRow: document.getElementById("kpis-row"),
   zonesContainer: document.getElementById("zones-container"),
@@ -90,6 +91,43 @@ function renderAll() {
   const filtered = filterOrders(adminState.orders, adminState.filters);
   renderZoneGroups(refs.zonesContainer, filtered, handleStatusChange);
   renderAdminAlerts(refs.alerts, adminState.alerts, handleAckAlert);
+}
+
+async function refreshAdminOrders({ showFeedback = false } = {}) {
+  if (!adminState.session?.user || adminState.profile?.role !== "admin") return;
+
+  if (refs.btnRefresh) {
+    refs.btnRefresh.disabled = true;
+    refs.btnRefresh.textContent = "Actualizando...";
+  }
+
+  try {
+    const [orders, alerts, promo] = await Promise.all([
+      fetchAllOrdersWithClients(),
+      fetchOpenAdminAlerts(),
+      fetchPromoSettings().catch(() => adminState.promo),
+    ]);
+
+    adminState.orders = orders;
+    adminState.alerts = alerts;
+    if (promo) adminState.promo = promo;
+
+    renderAll();
+    if (showFeedback) {
+      renderAdminFeedback(refs.feedback, "Órdenes actualizadas.");
+    }
+  } catch (err) {
+    renderAdminFeedback(
+      refs.feedback,
+      err?.message || "No se pudieron actualizar las órdenes.",
+      true,
+    );
+  } finally {
+    if (refs.btnRefresh) {
+      refs.btnRefresh.disabled = false;
+      refs.btnRefresh.textContent = "Actualizar";
+    }
+  }
 }
 
 async function handleStatusChange(orderId, nextStatus) {
@@ -152,6 +190,11 @@ async function hydrateAdmin(session, { force = false } = {}) {
       unsubscribeRealtime = subscribeAdminRealtime({
         onStatus: (status) => renderRealtimeBadge(refs.realtimeStatus, status),
         onOrderChange: (payload) => {
+          if (payload.eventType === "DELETE" && payload.old?.id) {
+            adminState.orders = adminState.orders.filter((o) => o.id !== payload.old.id);
+            renderAll();
+            return;
+          }
           if (!payload.new) return;
           adminState.orders = upsertAdminOrder(adminState.orders, payload.new);
           renderAll();
@@ -238,6 +281,11 @@ function bindAdminEvents() {
   refs.filterStatus.addEventListener("change", () => {
     adminState.filters.status = refs.filterStatus.value;
     renderAll();
+  });
+
+  refs.btnRefresh?.addEventListener("click", async () => {
+    renderAdminFeedback(refs.feedback, "");
+    await refreshAdminOrders({ showFeedback: true });
   });
 
   refs.btnClearClosed?.addEventListener("click", async () => {
