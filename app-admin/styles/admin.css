@@ -246,6 +246,12 @@ body {
   color: var(--ok-green);
 }
 
+.badge--outage {
+  background: #fff3cd;
+  color: #8a5a00;
+  border: 1px solid #f0d27a;
+}
+
 .status-dot {
   font-size: 0.8rem;
   color: var(--text-muted);
@@ -318,6 +324,14 @@ body {
 
 .row--overdue {
   background: #fff5f6;
+}
+
+.row--outage {
+  background: #fffbeb;
+}
+
+.row--outage.row--overdue {
+  background: #fff0e6;
 }
 
 .feedback {
