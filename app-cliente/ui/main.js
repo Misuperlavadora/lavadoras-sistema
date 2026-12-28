@@ -4,6 +4,7 @@ import {
   fetchClientOrders,
   fetchOpenAlerts,
   fetchPromoStatus,
+  setOrderPowerOutage,
   subscribeClientRealtime,
 } from "../data/ordersApi.js";
 import {
@@ -87,6 +88,28 @@ function setActiveView(view) {
   refs.viewMyOrders.hidden = isNewOrder;
   refs.navNewOrder.classList.toggle("is-active", isNewOrder);
   refs.navMyOrders.classList.toggle("is-active", !isNewOrder);
+}
+
+async function handleTogglePowerOutage(orderId, nextValue) {
+  renderFeedback(refs.feedbackBanner, "");
+  try {
+    const updated = await setOrderPowerOutage(orderId, nextValue);
+    const nextOrders = upsertOrderInList(getSessionState().orders, updated);
+    setSessionState({ orders: nextOrders });
+    renderFeedback(
+      refs.feedbackBanner,
+      nextValue
+        ? "Reportamos al panel administrativo que se te fue la luz."
+        : "Marcamos que volvió la luz en tu encargo.",
+      false,
+    );
+  } catch (err) {
+    renderFeedback(
+      refs.feedbackBanner,
+      err?.message || "No se pudo actualizar el estado de energía.",
+      true,
+    );
+  }
 }
 
 async function hydrateClientWorkspace(session) {
@@ -346,7 +369,12 @@ subscribeState((state) => {
   renderSessionHeader(state, refs);
   renderPromoBadge(refs.promoBadge, state.promo);
   renderRealtimeIndicator(refs.realtimeIndicator, state.realtimeStatus);
-  renderOrdersList(refs.ordersList, state.orders, state.promo.warningMinutes);
+  renderOrdersList(
+    refs.ordersList,
+    state.orders,
+    state.promo.warningMinutes,
+    handleTogglePowerOutage,
+  );
   renderAlertsBanner(refs.alertsBanner, state.alerts, async (alertId) => {
     await acknowledgeAlert(alertId);
     const remaining = getSessionState().alerts.filter((a) => a.id !== alertId);
