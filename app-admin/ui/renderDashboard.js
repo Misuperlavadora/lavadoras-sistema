@@ -141,9 +141,13 @@ export function renderZoneGroups(container, filteredOrders, onStatusChange) {
       const isClosed =
         order.status === ORDER_STATUS.COMPLETED || order.status === ORDER_STATUS.CANCELLED;
       const isOverdue = !isClosed && nowMs > Date.parse(order.pickup_at);
+      const hasOutage = Boolean(order.power_outage);
 
       const tr = document.createElement("tr");
-      if (isOverdue) tr.className = "row--overdue";
+      const classes = [];
+      if (isOverdue) classes.push("row--overdue");
+      if (hasOutage) classes.push("row--outage");
+      if (classes.length) tr.className = classes.join(" ");
 
       // Cliente
       const tdClient = document.createElement("td");
@@ -193,11 +197,23 @@ export function renderZoneGroups(container, filteredOrders, onStatusChange) {
         ),
       );
 
-      // Estado actual
+      // Estado actual + apagón
       const tdStatus = document.createElement("td");
       tdStatus.append(
         el("span", "badge badge--info", ORDER_STATUS_LABELS[order.status] ?? order.status),
       );
+      if (hasOutage) {
+        tdStatus.append(document.createElement("br"), el("span", "badge badge--outage", "SIN LUZ"));
+        if (order.power_outage_at) {
+          tdStatus.append(
+            el(
+              "div",
+              "helper-text",
+              `Desde ${new Date(order.power_outage_at).toLocaleTimeString("es-VE")}`,
+            ),
+          );
+        }
+      }
 
       // Selector de transición
       const tdAction = document.createElement("td");
