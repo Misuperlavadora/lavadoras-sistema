@@ -113,7 +113,7 @@ export function renderRealtimeIndicator(el, status) {
   el.classList.toggle("is-live", isLive);
 }
 
-export function renderOrdersList(el, orders, warningMinutes = 60) {
+export function renderOrdersList(el, orders, warningMinutes = 60, onTogglePowerOutage) {
   if (!el) return;
   if (!orders?.length) {
     el.innerHTML = `<p class="helper-text">Aún no tienes encargos registrados.</p>`;
@@ -123,17 +123,15 @@ export function renderOrdersList(el, orders, warningMinutes = 60) {
   const now = Date.now();
   el.innerHTML = orders
     .map((order) => {
+      const isClosed = order.status === "completed" || order.status === "cancelled";
+      const hasOutage = Boolean(order.power_outage);
       const statusLabel = STATUS_LABELS[order.status] || order.status;
       const badgeClass = STATUS_BADGE_CLASS[order.status] || "badge--info";
       const pickupMs = order.pickup_at ? new Date(order.pickup_at).getTime() : 0;
       const minutesLeft = pickupMs ? Math.round((pickupMs - now) / 60000) : null;
 
       let countdownNote = "";
-      if (
-        order.status !== "completed" &&
-        order.status !== "cancelled" &&
-        minutesLeft !== null
-      ) {
+      if (!isClosed && minutesLeft !== null) {
         if (minutesLeft <= 0) {
           countdownNote = `<div class="helper-text helper-text--error">Ventana de retiro vencida (${Math.abs(minutesLeft)} min).</div>`;
         } else if (minutesLeft <= warningMinutes) {
@@ -141,16 +139,46 @@ export function renderOrdersList(el, orders, warningMinutes = 60) {
         }
       }
 
+      const outageNote = hasOutage
+        ? `<div class="helper-text">Reportaste corte de luz${
+            order.power_outage_at
+              ? ` desde ${escapeHtml(new Date(order.power_outage_at).toLocaleTimeString("es-VE"))}`
+              : ""
+          }.</div>`
+        : "";
+
       const gpsLink =
         order.gps_lat != null && order.gps_lng != null
           ? `<a href="https://maps.google.com/?q=${order.gps_lat},${order.gps_lng}" target="_blank" rel="noopener noreferrer">Ver GPS</a>`
           : "Sin GPS";
 
+      const outageBadge = hasOutage
+        ? `<span class="badge badge--outage">Sin luz</span>`
+        : "";
+
+      const outageActions = isClosed
+        ? ""
+        : `
+          <div class="order-item__actions">
+            <button
+              type="button"
+              class="btn ${hasOutage ? "btn--secondary" : "btn--ghost"} btn--sm"
+              data-outage-id="${escapeHtml(order.id)}"
+              data-outage-next="${hasOutage ? "false" : "true"}"
+            >
+              ${hasOutage ? "Volvió la luz" : "Se me fue la luz"}
+            </button>
+          </div>
+        `;
+
       return `
         <article class="order-item">
           <div class="order-item__top">
             <strong>#${escapeHtml(String(order.id).slice(0, 8))} · ${escapeHtml(order.zone_label || "")}</strong>
-            <span class="badge ${badgeClass}">${escapeHtml(statusLabel)}</span>
+            <div class="order-item__badges">
+              ${outageBadge}
+              <span class="badge ${badgeClass}">${escapeHtml(statusLabel)}</span>
+            </div>
           </div>
           <div class="order-item__meta">
             <span>Recepción: ${escapeHtml(new Date(order.receiver_at).toLocaleString("es-VE"))}</span>
@@ -158,11 +186,23 @@ export function renderOrdersList(el, orders, warningMinutes = 60) {
             <span>Referencia: ${escapeHtml(order.location_reference || "")}</span>
             <span>Ubicación: ${gpsLink}</span>
           </div>
+          ${outageNote}
           ${countdownNote}
+          ${outageActions}
         </article>
       `;
     })
     .join("");
+
+  el.querySelectorAll("[data-outage-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-outage-id");
+      const nextValue = btn.getAttribute("data-outage-next") === "true";
+      if (id && typeof onTogglePowerOutage === "function") {
+        onTogglePowerOutage(id, nextValue);
+      }
+    });
+  });
 }
 
 export function renderAlertsBanner(el, alerts, onAcknowledge) {
