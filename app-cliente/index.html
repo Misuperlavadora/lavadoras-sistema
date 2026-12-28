@@ -88,18 +88,14 @@
               <input id="receiver-at" name="receiver_at" type="datetime-local" required />
             </div>
             <div class="field">
-              <label for="pickup-at">Hora de retiro (máx. 24h)</label>
-              <input id="pickup-at" name="pickup_at" type="datetime-local" required />
-            </div>
-          </div>
-
-          <p id="window-summary" class="helper-text">Selecciona recepción y retiro para calcular la duración.</p>
-
-          <div class="form-row">
-            <div class="field">
               <label for="zone-label">Zona / Sector</label>
               <input id="zone-label" name="zone_label" type="text" placeholder="Ej. Barquisimeto - Este" required />
             </div>
+          </div>
+
+          <p id="window-summary" class="helper-text">Selecciona la hora de recepción; el retiro se calcula automáticamente a las 24h.</p>
+
+          <div class="form-row">
             <div class="field field--checkbox">
               <label class="checkbox">
                 <input id="client-on-site" name="client_on_site" type="checkbox" checked />
