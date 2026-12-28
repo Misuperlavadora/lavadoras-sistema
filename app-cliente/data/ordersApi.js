@@ -57,6 +57,15 @@ export async function acknowledgeAlert(alertId) {
   if (error) throw error;
 }
 
+export async function setOrderPowerOutage(orderId, powerOutage) {
+  const { data, error } = await supabase.rpc("toggle_order_power_outage", {
+    p_order_id: orderId,
+    p_power_outage: Boolean(powerOutage),
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function createOrderViaEdgeFunction(accessToken, payload) {
   const res = await fetch(APP_CONFIG.CREATE_ORDER_ENDPOINT, {
     method: "POST",
