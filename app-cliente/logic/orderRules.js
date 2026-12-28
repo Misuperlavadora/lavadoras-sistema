@@ -1,6 +1,8 @@
 import { ALERT_KIND, ORDER_STATUS, ORDER_STATUS_LABELS, RENTAL_LIMITS } from "../../shared/constants.js";
 import { isValidEmail, isValidPhone, validateOrderPayload } from "../../shared/validators.js";
 
+const RENTAL_DURATION_MS = RENTAL_LIMITS?.MAX_WINDOW_MS ?? 24 * 60 * 60 * 1000;
+
 export function validateRegisterInput({ full_name, email, phone, password }) {
   if (!full_name || full_name.trim().length < 2) {
     return { valid: false, reason: "Ingresa tu nombre completo." };
@@ -18,12 +20,13 @@ export function validateRegisterInput({ full_name, email, phone, password }) {
 }
 
 export function validateClientOrderForm(formValues, gps) {
-  const receiverIso = new Date(formValues.receiver_at).toISOString();
-  const pickupIso = new Date(formValues.pickup_at).toISOString();
-
-  if (Number.isNaN(Date.parse(formValues.receiver_at)) || Number.isNaN(Date.parse(formValues.pickup_at))) {
-    return { valid: false, reason: "Completa la hora receptora y la hora de retiro." };
+  const receiverMs = Date.parse(formValues.receiver_at);
+  if (Number.isNaN(receiverMs)) {
+    return { valid: false, reason: "Completa la hora en la que se recibe el servicio." };
   }
+
+  const receiverIso = new Date(receiverMs).toISOString();
+  const pickupIso = new Date(receiverMs + RENTAL_DURATION_MS).toISOString();
 
   const check = validateOrderPayload({
     receiver_at: receiverIso,
@@ -49,21 +52,19 @@ export function validateClientOrderForm(formValues, gps) {
   };
 }
 
-export function formatWindowSummary(receiverLocal, pickupLocal) {
+export function formatWindowSummary(receiverLocal) {
   const start = Date.parse(receiverLocal);
-  const end = Date.parse(pickupLocal);
-  if (Number.isNaN(start) || Number.isNaN(end)) {
-    return { text: "Selecciona recepción y retiro para calcular la duración.", isError: false };
+  if (Number.isNaN(start)) {
+    return {
+      text: "Selecciona la hora de recepción; el retiro se calcula automáticamente a las 24h.",
+      isError: false,
+    };
   }
-  const diffMs = end - start;
-  if (diffMs <= 0) {
-    return { text: "La hora de retiro debe ser posterior a la receptora.", isError: true };
-  }
-  if (diffMs > RENTAL_LIMITS.MAX_WINDOW_MS) {
-    return { text: "Excede el límite de 24 horas permitido.", isError: true };
-  }
-  const hours = (diffMs / (1000 * 60 * 60)).toFixed(1);
-  return { text: `Duración solicitada: ${hours} h (dentro del límite de 24h).`, isError: false };
+  const pickupFormatted = new Date(start + RENTAL_DURATION_MS).toLocaleString("es-VE");
+  return {
+    text: `Retiro automático en 24h: ${pickupFormatted}.`,
+    isError: false,
+  };
 }
 
 export function describePromo(promo) {
