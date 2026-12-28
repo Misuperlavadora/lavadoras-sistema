@@ -166,7 +166,7 @@ export function renderOrdersList(el, orders, warningMinutes = 60, onTogglePowerO
               data-outage-id="${escapeHtml(order.id)}"
               data-outage-next="${hasOutage ? "false" : "true"}"
             >
-              ${hasOutage ? "Volvió la luz" : "marcar que se me fue la luz"}
+              ${hasOutage ? "Volvió la luz" : "Marcar que se me fue la luz"}
             </button>
           </div>
         `;
