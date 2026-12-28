@@ -271,15 +271,11 @@ function bindEvents() {
   });
 
   const updateWindowPreview = () => {
-    const info = formatWindowSummary(
-      refs.orderForm.receiver_at.value,
-      refs.orderForm.pickup_at.value,
-    );
+    const info = formatWindowSummary(refs.orderForm.receiver_at.value);
     refs.windowSummary.textContent = info.text;
     refs.windowSummary.classList.toggle("helper-text--error", info.isError);
   };
   refs.orderForm.receiver_at.addEventListener("change", updateWindowPreview);
-  refs.orderForm.pickup_at.addEventListener("change", updateWindowPreview);
 
   refs.btnCaptureGps.addEventListener("click", async () => {
     try {
@@ -309,7 +305,6 @@ function bindEvents() {
     const validation = validateClientOrderForm(
       {
         receiver_at: refs.orderForm.receiver_at.value,
-        pickup_at: refs.orderForm.pickup_at.value,
         zone_label: refs.orderForm.zone_label.value,
         client_on_site: refs.orderForm.client_on_site.checked,
         location_reference: refs.orderForm.location_reference.value,
@@ -331,7 +326,6 @@ function bindEvents() {
       setSessionState({ orders: nextOrders, promo: nextPromo });
 
       refs.orderForm.receiver_at.value = "";
-      refs.orderForm.pickup_at.value = "";
       refs.orderForm.location_reference.value = "";
       setSessionState({ gps: null });
       renderGpsStatus(refs, null);
