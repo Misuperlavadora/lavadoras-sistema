@@ -38,6 +38,9 @@ import {
   renderSessionHeader,
 } from "./renderOrders.js";
 
+const ORDER_COOLDOWN_SECONDS = 30;
+const SUBMIT_ORDER_DEFAULT_TEXT = "Solicitar lavadora";
+
 const refs = {
   authSection: document.getElementById("auth-section"),
   authFormsSwap: document.getElementById("auth-forms-swap"),
@@ -55,6 +58,9 @@ const refs = {
   loginForm: document.getElementById("login-form"),
   registerForm: document.getElementById("register-form"),
   orderForm: document.getElementById("order-form"),
+  btnSubmitOrder:
+    document.getElementById("btn-submit-order") ||
+    document.querySelector('#order-form button[type="submit"]'),
   windowSummary: document.getElementById("window-summary"),
   promoBadge: document.getElementById("promo-badge"),
   gpsStatus: document.getElementById("gps-status"),
@@ -68,6 +74,42 @@ const refs = {
 
 let unsubscribeRealtime = null;
 let registerCooldownTimer = null;
+let orderCooldownTimer = null;
+let isSubmittingOrder = false;
+
+function resetOrderSubmitButton() {
+  if (!refs.btnSubmitOrder) return;
+  refs.btnSubmitOrder.disabled = false;
+  refs.btnSubmitOrder.textContent = SUBMIT_ORDER_DEFAULT_TEXT;
+}
+
+function clearOrderCooldown() {
+  clearInterval(orderCooldownTimer);
+  orderCooldownTimer = null;
+  resetOrderSubmitButton();
+}
+
+function startOrderCooldown(seconds = ORDER_COOLDOWN_SECONDS) {
+  clearInterval(orderCooldownTimer);
+  let remaining = seconds;
+
+  const updateUi = () => {
+    if (remaining <= 0) {
+      clearOrderCooldown();
+      return;
+    }
+    if (refs.btnSubmitOrder) {
+      refs.btnSubmitOrder.disabled = true;
+      refs.btnSubmitOrder.textContent = `Espera ${remaining}s para pedir de nuevo`;
+    }
+  };
+
+  updateUi();
+  orderCooldownTimer = setInterval(() => {
+    remaining -= 1;
+    updateUi();
+  }, 1000);
+}
 
 function setAuthTab(mode) {
   const isLogin = mode === "login";
@@ -288,6 +330,7 @@ function bindEvents() {
   refs.btnLogout.addEventListener("click", async () => {
     unsubscribeRealtime?.();
     unsubscribeRealtime = null;
+    clearOrderCooldown();
     await logoutClient();
     resetSessionState();
     setAuthTab("login");
@@ -317,6 +360,8 @@ function bindEvents() {
 
   refs.orderForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (isSubmittingOrder || orderCooldownTimer) return;
+
     renderFeedback(refs.feedbackBanner, "");
 
     const session = getSessionState().session;
@@ -340,8 +385,17 @@ function bindEvents() {
       return;
     }
 
+    isSubmittingOrder = true;
+    if (refs.btnSubmitOrder) {
+      refs.btnSubmitOrder.disabled = true;
+      refs.btnSubmitOrder.textContent = "Enviando encargo...";
+    }
+
+    let orderCreated = false;
     try {
       const result = await createOrderViaEdgeFunction(session.access_token, validation.payload);
+      orderCreated = true;
+
       const nextOrders = upsertOrderInList(getSessionState().orders, result.order);
       const nextPromo = await fetchPromoStatus(session.user.id).catch(
         () => getSessionState().promo,
@@ -361,6 +415,13 @@ function bindEvents() {
       setActiveView("my-orders");
     } catch (err) {
       renderFeedback(refs.feedbackBanner, err.message, true);
+    } finally {
+      isSubmittingOrder = false;
+      if (orderCreated) {
+        startOrderCooldown(ORDER_COOLDOWN_SECONDS);
+      } else if (!orderCooldownTimer) {
+        resetOrderSubmitButton();
+      }
     }
   });
 }
@@ -396,6 +457,7 @@ subscribeAuthState(async (session) => {
     }
   } else {
     unsubscribeRealtime?.();
+    clearOrderCooldown();
     resetSessionState();
     setAuthTab("login");
   }
