@@ -6,8 +6,8 @@
   <title>Mi super Lavadora — App Cliente</title>
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/cliente.css" />
-  <link rel="manifest" href="./manifest.json" /> 
-  <meta name="theme-color" content="#0b4f9c" /> 
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b4f9c" />
   <link rel="apple-touch-icon" href="./assets/icono192.png" />
 </head>
 <body>
@@ -30,7 +30,6 @@
     <section id="alerts-banner" class="alerts-stack" aria-live="polite"></section>
     <div id="feedback-banner" class="feedback" role="status" aria-live="polite" hidden></div>
 
-    <!-- Auth: solo 1 formulario visible a la vez -->
     <section id="auth-section" class="card auth-card">
       <div class="tabs" role="tablist">
         <button id="tab-login" type="button" class="tab is-active" role="tab" aria-selected="true">
@@ -76,7 +75,6 @@
       </div>
     </section>
 
-    <!-- Panel Cliente Autenticado (vistas separadas por barra inferior) -->
     <section id="client-app" class="client-views" hidden>
       <section id="view-new-order" class="card">
         <div class="card__head">
@@ -132,13 +130,12 @@
           </div>
 
           <button id="btn-submit-order" type="submit" class="btn btn--accent">Solicitar lavadora</button>
-          
         </form>
       </section>
 
       <section id="view-my-orders" class="card" hidden>
         <div class="card__head">
-          <h2>Catalogo de pedidos</h2>
+          <h2>Catálogo de pedidos</h2>
           <span id="realtime-indicator" class="status-dot">Conectando...</span>
         </div>
         <div id="orders-list" class="orders-list"></div>
@@ -154,36 +151,14 @@
       Mis pedidos
     </button>
   </nav>
-  
-  <script type="module" src="./ui/main.js"></script>
 
+  <script type="module" src="./ui/main.js"></script>
   <script>
-  (function () {
-    var tabReg = document.getElementById("tab-register");
-    var tabLog = document.getElementById("tab-login");
-    var banner = document.getElementById("feedback-banner");
-    if (banner) {
-      banner.hidden = false;
-      banner.textContent = "HTML vivo. Esperando main.js...";
-    }
-    if (tabReg && tabLog) {
-      tabReg.addEventListener("click", function () {
-        if (banner && banner.textContent.indexOf("main.js") !== -1) {
-          banner.textContent = "main.js NO cargó (solo test inline)";
-        }
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
     }
-  })();
-</script>
-
-  <script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  }
   </script>
-  
-  
 </body>
 </html>
