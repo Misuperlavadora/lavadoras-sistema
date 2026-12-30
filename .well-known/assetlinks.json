@@ -3,7 +3,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "TU_PACKAGE_NAME_REAL",
+      "package_name": "Mi super lavadora",
       "sha256_cert_fingerprints": [
         "27:78:17:68:6E:1D:87:BC:EF:5C:AB:58:D9:B8:22:A7:20:E7:25:D5:5F:58:A4:B3:FC:87:53:B4:94:ED:8B:CA"
       ]
