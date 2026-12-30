@@ -152,6 +152,17 @@
     </button>
   </nav>
 
+<script>
+  window.addEventListener("error", function (e) {
+    var b = document.getElementById("feedback-banner");
+    if (b) {
+      b.hidden = false;
+      b.className = "feedback feedback--error";
+      b.textContent = "JS error: " + (e.message || e.filename || "modulo");
+    }
+  });
+</script>
+  
   <script type="module" src="./ui/main.js"></script>
 </body>
 </html>
