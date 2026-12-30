@@ -133,8 +133,14 @@ export function isOverdueAlert(alert) {
 
 export function upsertOrderInList(orders, incoming) {
   const map = new Map(orders.map((o) => [o.id, o]));
-  map.set(incoming.id, incoming);
+  const existing = map.get(incoming.id);
+  const merged = {
+    ...existing,
+    ...incoming,
+    created_at: incoming.created_at || existing?.created_at || new Date().toISOString(),
+  };
+  map.set(merged.id, merged);
   return Array.from(map.values()).sort(
-    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+    (a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0),
   );
 }
