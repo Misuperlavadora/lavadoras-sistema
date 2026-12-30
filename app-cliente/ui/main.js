@@ -141,7 +141,7 @@ async function handleTogglePowerOutage(orderId, nextValue) {
     renderFeedback(
       refs.feedbackBanner,
       nextValue
-        ? "Reportamos al panel administrativo que se te fue la luz."
+        ? "Reportamos corte de luz al admin y extendimos el retiro en 5h."
         : "Marcamos que volvió la luz en tu encargo.",
       false,
     );
