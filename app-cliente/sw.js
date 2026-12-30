@@ -1,4 +1,4 @@
-const CACHE_NAME = "msl-cliente-v3";
+const CACHE_NAME = "msl-cliente-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -15,9 +15,9 @@ const CORE_ASSETS = [
   "./data/geoService.js",
   "./data/ordersApi.js",
   "./data/supabaseClient.js",
-  "./assets/icono192.jpg",
-  "./assets/icono512.jpg",
-  "./assets/logo-mi-super-lavadora.jpg",
+  "./assets/icono192.png",
+  "./assets/icono512.png",
+  "./assets/logo-mi-super-lavadora.jpg"
 ];
 
 self.addEventListener("install", (event) => {
