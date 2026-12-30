@@ -153,5 +153,26 @@
   </nav>
   
   <script type="module" src="./ui/main.js"></script>
+
+  <script>
+  (function () {
+    var tabReg = document.getElementById("tab-register");
+    var tabLog = document.getElementById("tab-login");
+    var banner = document.getElementById("feedback-banner");
+    if (banner) {
+      banner.hidden = false;
+      banner.textContent = "HTML vivo. Esperando main.js...";
+    }
+    if (tabReg && tabLog) {
+      tabReg.addEventListener("click", function () {
+        if (banner && banner.textContent.indexOf("main.js") !== -1) {
+          banner.textContent = "main.js NO cargó (solo test inline)";
+        }
+      });
+    }
+  })();
+</script>
+
+  
 </body>
 </html>
