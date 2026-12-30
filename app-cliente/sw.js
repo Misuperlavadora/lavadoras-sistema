@@ -1,4 +1,4 @@
-const CACHE_NAME = "msl-cliente-v2";
+const CACHE_NAME = "msl-cliente-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
