@@ -1,4 +1,4 @@
-const CACHE_NAME = "msl-cliente-v1";
+const CACHE_NAME = "msl-cliente-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -15,12 +15,22 @@ const CORE_ASSETS = [
   "./data/geoService.js",
   "./data/ordersApi.js",
   "./data/supabaseClient.js",
+  "./assets/icono192.jpg",
+  "./assets/icono512.jpg",
   "./assets/logo-mi-super-lavadora.jpg",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)),
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const asset of CORE_ASSETS) {
+        try {
+          await cache.add(asset);
+        } catch (_) {
+          // Evita que un archivo faltante o distinto cancele toda la instalación
+        }
+      }
+    }),
   );
   self.skipWaiting();
 });
