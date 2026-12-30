@@ -18,7 +18,7 @@ export async function fetchClientProfile(userId) {
     .from("profiles")
     .select("id, role, full_name, email, phone, default_zone, default_reference")
     .eq("id", userId)
-    .single();
+    .maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -35,7 +35,8 @@ export async function loginWithEmail({ email, password }) {
 export async function registerClient({ full_name, email, phone, password }) {
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedPhone = phone.trim();
-  const redirectTo = "https://misuperlavadora.github.io/lavadoras-sistema/app-cliente/confirmado.html";
+  const redirectTo =
+    "https://misuperlavadora.github.io/lavadoras-sistema/app-cliente/confirmado.html";
 
   const { data, error } = await supabase.auth.signUp({
     email: normalizedEmail,
