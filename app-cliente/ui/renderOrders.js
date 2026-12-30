@@ -125,6 +125,7 @@ export function renderOrdersList(el, orders, warningMinutes = 60, onTogglePowerO
     .map((order) => {
       const isClosed = order.status === "completed" || order.status === "cancelled";
       const hasOutage = Boolean(order.power_outage);
+      const extendedByOutage = Boolean(order.outage_extension_applied);
       const statusLabel = STATUS_LABELS[order.status] || order.status;
       const badgeClass = STATUS_BADGE_CLASS[order.status] || "badge--info";
       const pickupMs = order.pickup_at ? new Date(order.pickup_at).getTime() : 0;
@@ -144,8 +145,10 @@ export function renderOrdersList(el, orders, warningMinutes = 60, onTogglePowerO
             order.power_outage_at
               ? ` desde ${escapeHtml(new Date(order.power_outage_at).toLocaleTimeString("es-VE"))}`
               : ""
-          }.</div>`
-        : "";
+          }${extendedByOutage ? " · Retiro extendido +5h." : "."}</div>`
+        : extendedByOutage
+          ? `<div class="helper-text">Retiro extendido +5h por corte de luz previo.</div>`
+          : "";
 
       const gpsLink =
         order.gps_lat != null && order.gps_lng != null
