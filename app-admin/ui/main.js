@@ -11,7 +11,12 @@ import {
   updateOrderStatus,
   verifyAdminRole,
 } from "../data/adminOrdersApi.js";
+import {
+  enableAdminPushSubscription,
+  getAdminPushState,
+} from "../data/pushApi.js";
 import { fetchPromoSettings, updatePromoEnabled } from "../data/promoApi.js";
+import { ADMIN_CONFIG } from "../config.js";
 import { extractUniqueZones, filterOrders, upsertAdminOrder } from "../logic/zoneGrouping.js";
 import {
   renderAdminAlerts,
@@ -40,6 +45,7 @@ const refs = {
   filterStatus: document.getElementById("filter-status"),
   btnRefresh: document.getElementById("btn-refresh-orders"),
   btnClearClosed: document.getElementById("btn-clear-closed-orders"),
+  btnEnablePush: document.getElementById("btn-enable-push"),
   kpisRow: document.getElementById("kpis-row"),
   zonesContainer: document.getElementById("zones-container"),
 };
@@ -57,6 +63,23 @@ let unsubscribeRealtime = null;
 let hydratingPromise = null;
 let lastHydratedUserId = null;
 
+async function syncPushButtonState() {
+  if (!refs.btnEnablePush) return;
+  try {
+    const state = await getAdminPushState();
+    if (!state.supported) {
+      refs.btnEnablePush.disabled = true;
+      refs.btnEnablePush.textContent = "Push no soportado";
+      return;
+    }
+    refs.btnEnablePush.disabled = false;
+    refs.btnEnablePush.textContent = state.subscribed ? "Push activo" : "Activar push";
+  } catch (_) {
+    refs.btnEnablePush.disabled = false;
+    refs.btnEnablePush.textContent = "Activar push";
+  }
+}
+
 function clearAdminWorkspace(realtimeLabel = "Desconectado") {
   unsubscribeRealtime?.();
   unsubscribeRealtime = null;
@@ -73,6 +96,10 @@ function clearAdminWorkspace(realtimeLabel = "Desconectado") {
   refs.alerts.replaceChildren();
   refs.togglePromo.checked = false;
   refs.promoStatusText.textContent = "Sin sesión administrativa.";
+  if (refs.btnEnablePush) {
+    refs.btnEnablePush.disabled = true;
+    refs.btnEnablePush.textContent = "Activar push";
+  }
   renderRealtimeBadge(refs.realtimeStatus, realtimeLabel);
   renderAdminAuthGate(refs, adminState);
 }
@@ -113,6 +140,7 @@ async function refreshAdminOrders({ showFeedback = false } = {}) {
     if (promo) adminState.promo = promo;
 
     renderAll();
+    await syncPushButtonState();
     if (showFeedback) {
       renderAdminFeedback(refs.feedback, "Órdenes actualizadas.");
     }
@@ -185,6 +213,7 @@ async function hydrateAdmin(session, { force = false } = {}) {
       adminState.promo = promo;
       lastHydratedUserId = userId;
       renderAll();
+      await syncPushButtonState();
 
       unsubscribeRealtime?.();
       unsubscribeRealtime = subscribeAdminRealtime({
@@ -320,6 +349,20 @@ function bindAdminEvents() {
       );
     } finally {
       refs.btnClearClosed.disabled = false;
+    }
+  });
+
+  refs.btnEnablePush?.addEventListener("click", async () => {
+    if (!adminState.session?.user || adminState.profile?.role !== "admin") return;
+    refs.btnEnablePush.disabled = true;
+    refs.btnEnablePush.textContent = "Activando...";
+    try {
+      await enableAdminPushSubscription(ADMIN_CONFIG.VAPID_PUBLIC_KEY);
+      renderAdminFeedback(refs.feedback, "Notificaciones push activadas para este dispositivo.");
+    } catch (err) {
+      renderAdminFeedback(refs.feedback, err?.message || "No se pudo activar el push.", true);
+    } finally {
+      await syncPushButtonState();
     }
   });
 }
