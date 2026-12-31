@@ -1,4 +1,4 @@
-const CACHE_NAME = "msl-admin-v1";
+const CACHE_NAME = "msl-admin-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -10,10 +10,11 @@ const CORE_ASSETS = [
   "./logic/zoneGrouping.js",
   "./data/adminOrdersApi.js",
   "./data/promoApi.js",
+  "./data/pushApi.js",
   "./data/supabaseClient.js",
   "./assets/icono192.png",
   "./assets/icono512.png",
-  "./assets/logo-mi-super-lavadora.jpg"
+  "./assets/logo-mi-super-lavadora.jpg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -84,6 +85,50 @@ self.addEventListener("fetch", (event) => {
         .catch(() => cached);
 
       return cached || networkFetch;
+    }),
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "Nuevo pedido — Mi super Lavadora",
+    body: "Entró un nuevo encargo desde app-cliente.",
+    url: "./index.html",
+    tag: "msl-order",
+  };
+
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch (_) {
+      payload.body = event.data.text();
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "./assets/icono192.png",
+      badge: "./assets/icono192.png",
+      tag: payload.tag,
+      renotify: true,
+      data: { url: payload.url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = new URL(event.notification.data?.url || "./index.html", self.location.origin).href;
+
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          return client.focus();
+        }
+      }
+      return clients.openWindow(targetUrl);
     }),
   );
 });
