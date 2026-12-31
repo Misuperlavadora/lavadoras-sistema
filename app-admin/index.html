@@ -96,5 +96,21 @@
   </main>
 
   <script type="module" src="./ui/main.js"></script>
+
+    <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("./sw.js", { scope: "./" })
+          .then((reg) => {
+            console.log("SW admin registrado en scope:", reg.scope);
+          })
+          .catch((err) => {
+            console.error("Error al registrar SW admin:", err);
+          });
+      });
+    }
+  </script>
+  
 </body>
 </html>
