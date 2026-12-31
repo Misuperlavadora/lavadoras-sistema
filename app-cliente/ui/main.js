@@ -408,10 +408,7 @@ function bindEvents() {
       renderGpsStatus(refs, null);
       updateWindowPreview();
 
-      const channelMsg = result.notification?.fallback_used
-        ? "Encargo creado (alerta enviada por Telegram fallback)."
-        : "Encargo creado (alerta enviada por WhatsApp).";
-      renderFeedback(refs.feedbackBanner, channelMsg, false);
+      renderFeedback(refs.feedbackBanner, "Encargo creado y notificación enviada al panel.", false);
       setActiveView("my-orders");
     } catch (err) {
       renderFeedback(refs.feedbackBanner, err.message, true);
