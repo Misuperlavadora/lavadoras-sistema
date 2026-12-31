@@ -1,0 +1,32 @@
+{
+  "name": "Mi super Lavadora Admin",
+  "short_name": "MSL Admin",
+  "description": "Panel administrativo de pedidos, zonas y promociones de Mi super Lavadora.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef4fb",
+  "theme_color": "#0b4f9c",
+  "lang": "es-VE",
+  "icons": [
+    {
+      "src": "./assets/icono192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icono512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icono512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
